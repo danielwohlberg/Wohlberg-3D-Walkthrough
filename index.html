@@ -19,10 +19,10 @@
   select{max-width:100%;flex:1}
   .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   /* ---------- panel: desktop sidebar / mobile bottom sheet ---------- */
-  #panel{top:12px;left:12px;width:318px;max-height:calc(100% - 24px);overflow:auto;background:var(--card);border:1px solid #d5d9de;border-radius:14px;padding:12px 14px 14px;box-shadow:0 8px 30px rgba(20,30,40,.14);font-size:13px;line-height:1.35;-webkit-overflow-scrolling:touch;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #panel{top:12px;left:12px;width:318px;max-height:calc(100% - 24px);overflow:auto;background:var(--card);border:1px solid #d5d9de;border-radius:14px;padding:10px 14px 18px;box-shadow:0 8px 30px rgba(20,30,40,.14);font-size:13px;line-height:1.35;-webkit-overflow-scrolling:touch;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   #panel h1{font-size:15.5px;margin:0}
-  #panel .sub{color:var(--sub);font-size:11.5px;margin:2px 0 6px}
-  #panel h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);margin:13px 0 6px}
+  #panel .sub{color:var(--sub);font-size:11.5px;margin:2px 0 4px}
+  #panel h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);margin:9px 0 5px}
   .grab{display:none}
   .lvl{display:flex;align-items:center;gap:8px;margin:2px 0}
   .lvl input{width:16px;height:16px;margin:0}
@@ -33,14 +33,15 @@
   input[type=range]{width:100%}
   .note{font-size:11.5px;color:#4a5157}
   .note li{margin:2px 0}
-  details summary{cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);margin-top:12px}
+  details summary{cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub);margin-top:9px}
   .seg{display:inline-flex;border:1px solid #c5cbd2;border-radius:9px;overflow:hidden;background:#fff}
   .seg button{border:0;border-radius:0;padding:6px 12px}
   .seg button+button{border-left:1px solid #c5cbd2}
   .chips{display:flex;gap:5px;flex-wrap:wrap}
   .chips button{padding:4px 9px;border-radius:999px;font-weight:600;font-size:12px}
-  .bathCard{margin-top:10px;border:1px solid #c9d6e0;background:linear-gradient(135deg,#eef3f7,#f7f4ee);border-radius:12px;padding:9px 10px}
+  .bathCard{margin-top:8px;border:1px solid #c9d6e0;background:linear-gradient(135deg,#eef3f7,#f7f4ee);border-radius:12px;padding:9px 10px}
   .bathCard b{font-size:13px}
+  .badge.orig{background:#8a8175}
   .badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;background:#7f98ab;color:#fff;border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:1px}
   .bathCard .row{margin-top:7px}
   .presets{display:grid;grid-template-columns:1fr 1fr;gap:5px}
@@ -75,13 +76,18 @@
   #topbar button{font-size:12.5px;padding:7px 9px;min-height:34px}
   #topbar .grow{flex:1}
   /* ---------- photoreal modal ---------- */
-  #modal{inset:0;display:none;z-index:50;background:rgba(10,14,18,.82);align-items:center;justify-content:center;flex-direction:column;padding:16px;box-sizing:border-box}
+  #modal{inset:0;display:none;z-index:70;background:rgba(10,14,18,.97);align-items:center;justify-content:center;flex-direction:column;padding:16px;box-sizing:border-box}
   #modal img{max-width:min(1100px,100%);max-height:78vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
   #modal .cap{color:#fff;font-size:13px;margin-top:10px;text-align:center;max-width:720px;line-height:1.4}
   #modal button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;font-size:16px}
+  @media (max-width:767px){
+    #modal{padding:calc(108px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));background:rgba(10,14,18,.97)}
+    #modal button{top:calc(58px + env(safe-area-inset-top));right:12px;padding:9px 14px;border-radius:10px}
+    #modal img{max-height:72dvh}
+  }
   #err{top:0;left:0;right:0;display:none;z-index:60;background:#b3261e;color:#fff;font-weight:600;font-size:13.5px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;text-align:center}
   #loading{inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#4a5157;pointer-events:none;z-index:5}
-  @media (min-width:768px){ #walkHint{left:calc(50% + 165px)} #tourUI{left:calc(50% + 165px)} #caption{left:calc(50% + 165px)} body.panel-hidden #walkHint,body.panel-hidden #tourUI,body.panel-hidden #caption{left:50%} }
+  @media (min-width:768px){ #panel{max-height:calc(100% - 54px)} #walkUI{left:374px;transition:left .2s ease} body.panel-hidden #walkUI{left:16px} #walkHint{left:calc(50% + 165px)} #tourUI{left:calc(50% + 165px)} #caption{left:calc(50% + 165px)} body.panel-hidden #walkHint,body.panel-hidden #tourUI,body.panel-hidden #caption{left:50%} }
   @media (max-width:767px){
     #topbar{display:flex}
     #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72dvh;border-radius:18px 18px 0 0;padding:6px 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .28s ease;box-shadow:0 -8px 30px rgba(20,30,40,.2)}
@@ -137,7 +143,7 @@
   </div>
 
   <div class="bathCard">
-    <b>Girls' Hall Bath</b><span class="badge">OPTION 2 SELECTED</span>
+    <b>Girls' Hall Bath</b><span class="badge" id="bathBadge">OPTION 2 SELECTED</span>
     <div class="note">6'-2⅜" × 8'-8⅜" · dusty French-blue shiplap, oak double vanity, marble shower</div>
     <div class="row"><button data-preset="girls-hall-bath">🛁 Vanity view</button><button data-preset="girls-bath-shower">🚿 Shower &amp; toilet</button></div>
     <div class="row"><button id="renderBtn">📷 Photoreal render</button><div class="seg"><button id="bathOpt2" class="on">Option 2</button><button id="bathOrig">Original</button></div></div>
@@ -2390,7 +2396,10 @@ function tourStep(dt) {
   const rate = T.paused ? 0 : T.slowHere ? 0.3 : 1; T.t = Math.min(T.DUR, T.t + dt * rate); const u = T.t / T.DUR; if (T.look) T.look = Math.max(0, T.look - dt);
   const p = T.curve.getPointAt(u), q = T.curve.getPointAt(Math.min(1, u + 0.008));
   const h = Math.hypot(q.x - p.x, q.z - p.z);
-  if (h > 1e-3 && !T.paused && !T.look) {
+  if (T.inBath && T.bathAim && !T.look && T.inBath(u)) {                       // inside the Girls' Hall Bath: frame the vanity, brass mirror and south window
+    const bl = T.bathAim(p); let d = bl.yaw - T.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const kk = Math.min(1, dt * 3.2);
+    T.yaw += d * kk; T.pitch += (bl.pitch - T.pitch) * kk;
+  } else if (h > 1e-3 && !T.paused && !T.look) {
     let d = Math.atan2(q.z - p.z, q.x - p.x) - T.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); T.yaw += d * Math.min(1, dt * 2.6);
     const tp = Math.atan2(q.y - p.y, h) * 0.6 - 0.06; T.pitch += (tp - T.pitch) * Math.min(1, dt * 2);
   }
@@ -2467,7 +2476,8 @@ syncChips();
 function applyBath(opt2) {
   HB.opt2.visible = opt2; HB.orig.visible = !opt2;
   const rt = $('roomTitle'); if (rt.textContent.startsWith("Girls'")) rt.textContent = rt.textContent.replace(/Option 2|Original layout/, opt2 ? 'Option 2' : 'Original layout');
-  $('bathOpt2').classList.toggle('on', opt2); $('bathOrig').classList.toggle('on', !opt2); updateShadows();
+  $('bathOpt2').classList.toggle('on', opt2); $('bathOrig').classList.toggle('on', !opt2);
+  const bb = $('bathBadge'); bb.textContent = opt2 ? 'OPTION 2 SELECTED' : 'ORIGINAL LAYOUT'; bb.classList.toggle('orig', !opt2); updateShadows();
 }
 $('bathOpt2').onclick = () => applyBath(true); $('bathOrig').onclick = () => applyBath(false);
 // --- photoreal modal ---
@@ -2539,13 +2549,25 @@ function buildStops() {                       // one stop per room visit that la
     T.stops.push({ u: s.u0, name: s.name, sub: s.sub });
   }
 }
+// Girls Hall Bath tour framing: aim at the French oak vanity + scalloped brass mirror on the east wall,
+// with the black-framed south window beside it (plan coords). Portrait phones have a narrower horizontal FOV,
+// so the aim point slides toward the vanity / window corner as the camera moves deeper into the room.
+const bathTour = u => { if (!T.stops || !T.stops.length) return false; const k = T.stops.reduce((a, s, i) => s.u <= u + 0.001 ? i : a, 0); return T.stops[k].name.startsWith('Girls') && u < T.stops[k].u + 0.0175; };
+function bathLook(p) {
+  const px = p.x, py = p.z, deep = THREE.MathUtils.clamp((py - 28.2) / 4.6, 0, 1), portrait = camera.aspect < 1;
+  const tx = 65.75, ty = portrait ? 32.6 + 2.6 * deep : 33.4 + 1.4 * deep, tz = p.y - EYE + 4.3 - 0.9 * deep;
+  return { yaw: Math.atan2(ty - py, tx - px), pitch: Math.atan2(tz - p.y, Math.hypot(tx - px, ty - py)) };
+}
+T.bathAim = bathLook; T.inBath = bathTour;
 function tourJump(dir) {
   if (!T.on || !T.stops) return;
   const u = T.t / T.DUR; let k;
   if (dir > 0) k = T.stops.findIndex(s => s.u > u + 0.0008); else { const cur = T.stops.reduce((a, s, i) => s.u <= u + 0.001 ? i : a, 0); k = (u - T.stops[cur].u > 0.01) ? cur : Math.max(0, cur - 1); }
   if (k < 0) k = T.stops.length - 1;
   T.t = T.stops[k].u * T.DUR + 0.05;
-  const p = T.curve.getPointAt(T.t / T.DUR), q = T.curve.getPointAt(Math.min(1, T.t / T.DUR + 0.006)); T.yaw = Math.atan2(q.z - p.z, q.x - p.x); T.pitch = -0.05; tourStopLabel();
+  const uj = T.t / T.DUR, p = T.curve.getPointAt(uj), q = T.curve.getPointAt(Math.min(1, uj + 0.006));
+  if (bathTour(uj)) { Object.assign(T, bathLook(p)); T.look = 0; } else { T.yaw = Math.atan2(q.z - p.z, q.x - p.x); T.pitch = -0.05; }
+  tourStopLabel();
 }
 function tourPause(on) { T.paused = on; $('tPlay').textContent = on ? '▶' : '⏸'; $('tPlay').classList.toggle('on', on); if (T.on) tourStopLabel(); }
 $('tPlay').onclick = () => tourPause(!T.paused); $('tNext').onclick = () => tourJump(1); $('tPrev').onclick = () => tourJump(-1);
@@ -2577,6 +2599,7 @@ function syncUI() {
 window.WB = { goPreset, startWalk, startTour, tourJump, tourPause, floorStep, applyBath, overview, setRoof, JOY, W, T, keys, camera, get fps() { return $('fps').textContent; } };
 
 $('hide').addEventListener('click', () => { if (!narrow()) document.body.classList.add('panel-hidden'); });
+setInterval(() => { const hid = !narrow() && $('panel').style.display === 'none'; if (hid !== document.body.classList.contains('panel-hidden')) document.body.classList.toggle('panel-hidden', hid); }, 250);
 $('toggle').addEventListener('click', () => document.body.classList.remove('panel-hidden'));
 
 document.querySelectorAll('[data-view],[data-elev]').forEach(b => b.addEventListener('click', afterPick));
