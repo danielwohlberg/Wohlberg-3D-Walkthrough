@@ -583,6 +583,7 @@ function stair(gid, x1, y1, x2, y2, z0, z1, dir) {
     if (dir === 'S') { a = y1 + i * run; b = a + run; box(gid, x1, a, x2, b, top - rise - 0.05, top, M.stair); }
     if (dir === 'N') { b = y2 - i * run; a = b - run; box(gid, x1, a, x2, b, top - rise - 0.05, top, M.stair); }
   }
+  stairFill(gid, x1, y1, x2, y2, z0, z1, dir, n, rise);
   // stringers under the treads
   const len = horiz ? x2 - x1 : y2 - y1, slope = new THREE.BoxGeometry(horiz ? Math.hypot(len, z1 - z0) : 0.15, 0.35, horiz ? 0.15 : Math.hypot(len, z1 - z0));
   const ang = Math.atan2(z1 - z0, len);
@@ -598,6 +599,76 @@ const rect = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
 const area = pts => Math.abs(pts.reduce((s, [x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
 const ftin = f => { let ft = Math.floor(f + 1e-6), inch = Math.round((f - ft) * 12); if (inch === 12) { ft++; inch = 0; } return `${ft}'-${inch}"`; };
 const pip = (x, y, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+
+// ---------------------------------------------------------------------------
+// FLOOR / CEILING PATCHES + SOLID STAIRS
+// The room slabs are drawn per room, so wherever two rooms (or a room and a
+// stair / landing) meet without a wall between them a thin strip of floor was
+// missing — you could look straight down through it to the level below.
+// These strips were found by scanning every level's floor plan on a 0.05'
+// grid (cells with floor or wall on both sides but no slab) and are filled
+// with slabs built exactly like room floors (same world-space UVs, so they
+// blend in seamlessly). The same scan found three ceiling seams.
+// ---------------------------------------------------------------------------
+const FLOOR_PATCH = [   // [level, z, x1, y1, x2, y2, material]
+  ['LL', -4, 73.8, 16.1, 73.85, 20.95, 'oakFloor'],
+  ['LL', -4, 73.65, 16.15, 73.8, 20.95, 'oakFloor'],
+  ['LL', -4, 87.75, 24.05, 87.8, 24.1, 'oakFloor'],
+  ['EN', 0, 34.1, 6, 34.9, 11.8, 'oakFloor'],
+  ['EN', 0, 32.7, 11.6, 33.2, 11.75, 'oakFloor'],
+  ['EN', 0, 32.75, 11.75, 33.2, 11.8, 'oakFloor'],
+  ['EN', 0, 34.05, 11.75, 34.1, 11.8, 'oakFloor'],
+  ['EN', 0, 32.35, 17.75, 32.4, 17.8, 'oakFloor'],
+  ['EN', 0, 33.95, 17.8, 34, 17.85, 'oakFloor'],
+  ['EN', 0, 34.3, 17.8, 34.9, 17.85, 'oakFloor'],
+  ['EN', 0, 34.35, 17.85, 34.9, 18, 'oakFloor'],
+  ['EN', 0, 21.8, 20.55, 21.85, 23, 'oakFloor'],
+  ['EN', 0, 3.75, 23.5, 8.2, 23.75, 'oakFloor'],
+  ['EN', 0, 8.6, 23.5, 11.25, 23.7, 'tile'],
+  ['EN', 0, 11.65, 23.5, 21.85, 23.7, 'oakFloor'],
+  ['EN', 0, 16.85, 23.7, 21.85, 23.75, 'oakFloor'],
+  ['EN', 0, 5.55, 30.55, 12.8, 30.6, 'oakFloor'],
+  ['EN', 0, 5.6, 30.6, 12.75, 30.75, 'oakFloor'],
+  ['EN', 0, 5.6, 30.75, 12.75, 30.95, 'tile'],
+  ['SF', 3.75, 62.55, 17.4, 63.3, 21.3, 'oakFloor'],
+  ['SF', 3.75, 62.4, 21.15, 62.55, 21.3, 'oakFloor'],
+  ['SF', 3.75, 63.7, 21.3, 63.75, 26.75, 'oakFloor'],
+  ['SF', 3.75, 66.6, 21.3, 66.65, 21.35, 'oakFloor'],
+  ['SF', 3.75, 76.4, 21.5, 80.5, 21.7, 'oakFloor'],
+  ['SF', 3.75, 76.35, 21.65, 76.4, 21.7, 'oakFloor'],
+  ['SF', 3.75, 80.5, 21.65, 80.55, 21.7, 'oakFloor']
+];
+const CEIL_PATCH = [    // [level, x1, y1, x2, y2, ceiling height]
+  ['LL', 73.65, 16.15, 73.85, 20.95, 2.92],
+  ['EN', 5.6, 30.55, 12.75, 30.95, 8],
+  ['SF', 76.4, 21.5, 80.5, 21.7, 11.75]
+];
+function buildPatches() {
+  const O = 0.03, OC = 0.22;   // overlap into the neighbours; tucked 4/1000' under / over them so nothing z-fights
+  for (const [lv, z, x1, y1, x2, y2, m] of FLOOR_PATCH) {
+    const sh = new THREE.Shape(rect(x1 - O, y1 - O, x2 + O, y2 + O).map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, z - 0.004, 0);
+    addGeo(groups[lv], g, M[m] || M.oakFloor, { cast: true });
+  }
+  for (const [lv, x1, y1, x2, y2, h] of CEIL_PATCH) {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(rect(x1 - O, y1 - O, x2 + O, y2 + O).map(([x, y]) => new THREE.Vector2(x, y)))); g.rotateX(Math.PI / 2); g.translate(0, h + 0.004, 0);
+    addGeo(groups[lv], g, M.ceiling, { tag: 'ceiling', receive: false });
+  }
+}
+// solid stairs: the treads were separate blocks with an open saw-tooth underneath, so from the side or from above you
+// looked through every stair to the floor below. This fills each tooth, giving a closed stair with a clean sloped soffit
+// that runs through the lowest tread corners (no headroom is lost underneath).
+function stairFill(gid, x1, y1, x2, y2, z0, z1, dir, n, rise) {
+  const horiz = dir === 'E' || dir === 'W', len = horiz ? x2 - x1 : y2 - y1, run = len / n, wid = horiz ? y2 - y1 : x2 - x1;
+  if (n < 2) return;
+  const pts = [[run, z0 - 0.05]];                                           // (u along the climb, height)
+  for (let i = 1; i < n; i++) pts.push([i * run, z0 + i * rise - 0.04], [(i + 1) * run, z0 + i * rise - 0.04]);
+  pts.push([len, z1 - rise - 0.05]);
+  const toC = u => dir === 'E' ? x1 + u : dir === 'W' ? x2 - u : dir === 'S' ? y1 + u : y2 - u;
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(toC(u), v))), { depth: wid, bevelEnabled: false });
+  if (horiz) g.translate(0, 0, y1); else { g.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.PI / 2)); g.translate(x2, 0, 0); }
+  addGeo(G(gid), g, M.stair);
+}
 
 function makeLabel(lines, scale) {
   const c = document.createElement('canvas'); c.width = 640; c.height = 220;
@@ -1869,12 +1940,71 @@ for (const L of LAMPS) {
 const RG = new THREE.Group(); RG.name = 'roof'; RG.visible = false; scene.add(RG);
 M.shingle = std({ map: TX.shingle, roughness: .92, side: THREE.DoubleSide });
 M.metalRoof = std({ color: '#5b6066', roughness: .5, metalness: .3, side: THREE.DoubleSide });
-// quad in world coords [x, h, y]; shingle rows run along uAxis ('x' or 'y')
-function roofQuad(pts, uAxis, mat = M.shingle) {
-  const ord = [0, 1, 2, 0, 2, 3], pos = [], uv = [];
-  for (const i of ord) { const p = pts[i]; pos.push(p[0], p[1], p[2]); uv.push(uAxis === 'x' ? p[0] / 3 : p[2] / 3, uAxis === 'x' ? p[2] / 3 : p[0] / 3); }
+// ---------------------------------------------------------------------------
+// ROOF TRIM: roof planes are collected first, then every plane is clipped
+// against every other roof that sits above it, so a slope never runs on
+// underneath a cross gable / dormer / shed into the rooms below (the roof is
+// the upper envelope of its planes, exactly like a framed roof). Fascia
+// boards are clipped the same way. Cutters use the footprint inside the wall
+// lines only, so eave overhangs never punch holes in a lower roof.
+// ---------------------------------------------------------------------------
+const ROOF_Q = [], ROOF_F = [];
+const RT = {
+  area: P => { let s = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; s += x1 * y2 - x2 * y1; } return s / 2; },
+  clip(P, h) { const out = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], dp = h[0] * p[0] + h[1] * p[1] + h[2], dq = h[0] * q[0] + h[1] * q[1] + h[2];
+      if (dp >= 0) out.push(p); if ((dp >= 0) !== (dq >= 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return out; },
+  edges(P) { const s = Math.sign(RT.area(P)) || 1, H = []; for (let i = 0; i < P.length; i++) { const [px, py] = P[i], [qx, qy] = P[(i + 1) % P.length]; let a = -(qy - py), b = qx - px;
+      const L = Math.hypot(a, b); if (L < 1e-6) continue; a *= s / L; b *= s / L; H.push([a, b, -(a * px + b * py)]); } return H; },
+  plane(pts) {   // h = A x + B y + C through the first three corners (null when vertical / non-planar)
+    const [p0, p1, p2] = pts, u = [p1[0] - p0[0], p1[2] - p0[2], p1[1] - p0[1]], v = [p2[0] - p0[0], p2[2] - p0[2], p2[1] - p0[1]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.abs(n[2]) < 1e-6) return null;
+    const A = -n[0] / n[2], B = -n[1] / n[2], C = p0[1] - A * p0[0] - B * p0[2];
+    return pts.every(p => Math.abs(A * p[0] + B * p[2] + C - p[1]) < 0.02) ? [A, B, C] : null;
+  },
+};
+// quad in world coords [x, h, y]; shingle rows run along uAxis ('x' or 'y'). opt.cut: 2-D footprint used to trim lower roofs; opt.noCut: skylight parts
+function roofQuad(pts, uAxis, mat = M.shingle, opt = {}) { ROOF_Q.push({ pts, uAxis, mat, cut: opt.cut || pts.map(p => [p[0], p[2]]), noCut: !!opt.noCut }); }
+function emitRoofPoly(P, pl, uAxis, mat) {
+  const pos = [], uv = [];
+  for (let i = 1; i < P.length - 1; i++) for (const p of [P[0], P[i], P[i + 1]]) { const h = pl[0] * p[0] + pl[1] * p[1] + pl[2]; pos.push(p[0], h, p[1]); uv.push(uAxis === 'x' ? p[0] / 3 : p[1] / 3, uAxis === 'x' ? p[1] / 3 : p[0] / 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
   addGeo(RG, g, mat);
+}
+function finishRoof() {
+  const EPS = 0.03, cutters = ROOF_Q.filter(q => !q.noCut).map(q => ({ q, pl: RT.plane(q.pts), H: RT.edges(q.cut) })).filter(c => c.pl);
+  let trimmed = 0;
+  for (const q of ROOF_Q) {
+    const pl = RT.plane(q.pts);
+    if (!pl || q.noCut) { const P = q.pts.map(p => [p[0], p[2]]); if (pl) emitRoofPoly(P, pl, q.uAxis, q.mat); else { const ord = [0, 1, 2, 0, 2, 3], pos = [], uv = []; for (const i of ord) { const p = q.pts[i]; pos.push(p[0], p[1], p[2]); uv.push(q.uAxis === 'x' ? p[0] / 3 : p[2] / 3, q.uAxis === 'x' ? p[2] / 3 : p[0] / 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); addGeo(RG, g, q.mat); } continue; }
+    let pieces = [q.pts.map(p => [p[0], p[2]])];
+    for (const c of cutters) {
+      if (c.q === q) continue;
+      const K = [...c.H, [c.pl[0] - pl[0], c.pl[1] - pl[1], c.pl[2] - pl[2] - EPS]], next = [];
+      for (const pc of pieces) { let rest = pc;
+        for (const h of K) { const o = RT.clip(rest, [-h[0], -h[1], -h[2]]); if (o.length >= 3 && Math.abs(RT.area(o)) > 1e-4) next.push(o); rest = RT.clip(rest, h); if (rest.length < 3) break; }
+        if (rest.length >= 3 && Math.abs(RT.area(rest)) > 1e-4) trimmed++; }
+      pieces = next;
+    }
+    for (const P of pieces) emitRoofPoly(P, pl, q.uAxis, q.mat);
+  }
+  // fascia boards: drop the stretches that run inside a higher roof's walls
+  for (const f of ROOF_F) {
+    const along = f.axis === 'x' ? [f.x0, f.x1] : [f.y0, f.y1], perp = f.axis === 'x' ? (f.y0 + f.y1) / 2 : (f.x0 + f.x1) / 2, cuts = [];
+    for (const c of cutters) {
+      let lo = along[0], hi = along[1];
+      for (const h of [...c.H, [c.pl[0], c.pl[1], c.pl[2] - f.z1 - EPS]]) {       // a x + b y + c >= 0 along the line
+        const k = f.axis === 'x' ? h[0] : h[1], c0 = (f.axis === 'x' ? h[1] : h[0]) * perp + h[2];
+        if (Math.abs(k) < 1e-9) { if (c0 < 0) { lo = 1; hi = 0; } continue; }
+        const t = -c0 / k; if (k > 0) lo = Math.max(lo, t); else hi = Math.min(hi, t);
+      }
+      if (hi - lo > 0.02) cuts.push([lo, hi]);
+    }
+    cuts.sort((a, b) => a[0] - b[0]); let t = along[0];
+    const seg = (a, b) => { if (b - a < 0.05) return; if (f.axis === 'x') box(RG, a, f.y0, b, f.y1, f.z0, f.z1, f.mat); else box(RG, f.x0, a, f.x1, b, f.z0, f.z1, f.mat); };
+    for (const [a, b] of cuts) { if (a > t) seg(t, a); t = Math.max(t, b); }
+    seg(t, along[1]);
+  }
+  return trimmed;
 }
 // gable: ridge along `axis` at perpendicular coord rc, height rh, from a0 to a1;
 // each side: [wall line coord, wall top height, eave coord] — the plane passes through ridge and wall top
@@ -1882,9 +2012,9 @@ function gableRoof(axis, rc, rh, a0, a1, sides, mat) {
   const P = (along, perp, h) => axis === 'x' ? [along, h, perp] : [perp, h, along];
   for (const [wc, wh, ec] of sides) {
     const slope = (rh - wh) / Math.abs(rc - wc), eh = wh - slope * Math.abs(ec - wc);
-    roofQuad([P(a0, rc, rh), P(a1, rc, rh), P(a1, ec, eh), P(a0, ec, eh)], axis, mat);
+    roofQuad([P(a0, rc, rh), P(a1, rc, rh), P(a1, ec, eh), P(a0, ec, eh)], axis, mat, { cut: [P(a0, rc, 0), P(a1, rc, 0), P(a1, wc, 0), P(a0, wc, 0)].map(p => [p[0], p[2]]) });   // trims lower roofs only inside the wall line
     const f0 = P(a0, ec, 0), f1 = P(a1, ec, 0);                                       // fascia board along the eave
-    box(RG, Math.min(f0[0], f1[0]) - (axis === 'y' ? 0.08 : 0), Math.min(f0[2], f1[2]) - (axis === 'x' ? 0.08 : 0), Math.max(f0[0], f1[0]) + (axis === 'y' ? 0.08 : 0), Math.max(f0[2], f1[2]) + (axis === 'x' ? 0.08 : 0), eh - 0.45, eh + 0.02, M.trim);
+    ROOF_F.push({ axis, x0: Math.min(f0[0], f1[0]) - (axis === 'y' ? 0.08 : 0), y0: Math.min(f0[2], f1[2]) - (axis === 'x' ? 0.08 : 0), x1: Math.max(f0[0], f1[0]) + (axis === 'y' ? 0.08 : 0), y1: Math.max(f0[2], f1[2]) + (axis === 'x' ? 0.08 : 0), z0: eh - 0.45, z1: eh + 0.02, mat: M.trim });
   }
   const r0 = P(a0, rc, 0), r1 = P(a1, rc, 0);                                           // ridge cap
   box(RG, Math.min(r0[0], r1[0]) - (axis === 'y' ? 0.2 : 0), Math.min(r0[2], r1[2]) - (axis === 'x' ? 0.2 : 0), Math.max(r0[0], r1[0]) + (axis === 'y' ? 0.2 : 0), Math.max(r0[2], r1[2]) + (axis === 'x' ? 0.2 : 0), rh - 0.05, rh + 0.18, M.roof);
@@ -1905,7 +2035,7 @@ const gableFill = (pts) => poly(RG, pts, M.wallExt);
   gableFill([[3.5, 8.0, 23.25], [3.5, BW, 23.25], [3.5, MUD_SHED(36.15), 36.15], [3.5, 8.0, 36.15]]);
   // … with a 6:12 gable dormer for headroom at the top of the stair into the bonus room (A-11)
   { const ov = 0.8, e = RD.ridge - (RD.hw + ov) * 0.5, yf = RD.face + 0.5;
-    for (const sg of [-1, 1]) roofQuad([[RD.c, RD.ridge, yf], [RD.c, RD.ridge, GR_yAt(RD.ridge)], [RD.c + sg * (RD.hw + ov), e, GR_yAt(e)], [RD.c + sg * (RD.hw + ov), e, yf]], 'y');
+    for (const sg of [-1, 1]) roofQuad([[RD.c, RD.ridge, yf], [RD.c, RD.ridge, GR_yAt(RD.ridge)], [RD.c + sg * (RD.hw + ov), e, GR_yAt(e)], [RD.c + sg * (RD.hw + ov), e, yf]], 'y', M.shingle, { cut: [[RD.c, RD.face], [RD.c, GR_yAt(RD.ridge) - 1], [RD.c + sg * RD.hw, GR_yAt(RD.ridge) - 1], [RD.c + sg * RD.hw, RD.face]] });
     box(RG, RD.c - 0.18, GR_yAt(RD.ridge), RD.c + 0.18, yf, RD.ridge - 0.05, RD.ridge + 0.18, M.roof);
     for (const x of [RD.c - RD.hw, RD.c + RD.hw]) poly(RG, [[x, MUD_SHED(RD.face), RD.face], [x, RD.top, RD.face], [x, RD.top, GR_yAt(RD.top)], [x, BW, 23.25]], M.wallExt);
     box(RG, RD.c - RD.hw - ov, yf - 0.1, RD.c + RD.hw + ov, yf + 0.05, e - 0.35, e + 0.02, M.trim); }
@@ -1930,8 +2060,8 @@ const gableFill = (pts) => poly(RG, pts, M.wallExt);
     roofQuad([[47.1, 10.0, ys], [60.55, 10.0, ys], [60.55, 7.9, 43.6], [47.1, 7.9, 43.6]], 'x', M.metalRoof);
     box(RG, 47.1, 43.5, 60.55, 43.65, 7.5, 7.95, M.trim); }
   for (const x0 of [41.9, 45.9, 50.0]) {
-    roofQuad([[x0 - 0.15, h(9.85) + 0.12, 9.85], [x0 + 1.75, h(9.85) + 0.12, 9.85], [x0 + 1.75, h(14.65) + 0.12, 14.65], [x0 - 0.15, h(14.65) + 0.12, 14.65]], 'x', M.rod);
-    roofQuad([[x0, h(10) + 0.16, 10], [x0 + 1.6, h(10) + 0.16, 10], [x0 + 1.6, h(14.5) + 0.16, 14.5], [x0, h(14.5) + 0.16, 14.5]], 'x', std({ color: '#9fc3db', roughness: .1, metalness: .2 }));
+    roofQuad([[x0 - 0.15, h(9.85) + 0.12, 9.85], [x0 + 1.75, h(9.85) + 0.12, 9.85], [x0 + 1.75, h(14.65) + 0.12, 14.65], [x0 - 0.15, h(14.65) + 0.12, 14.65]], 'x', M.rod, { noCut: true });
+    roofQuad([[x0, h(10) + 0.16, 10], [x0 + 1.6, h(10) + 0.16, 10], [x0 + 1.6, h(14.5) + 0.16, 14.5], [x0, h(14.5) + 0.16, 14.5]], 'x', std({ color: '#9fc3db', roughness: .1, metalness: .2 }), { noCut: true });
   }
   // front portico (8:12, ridge 11'): behind the wall line its roof runs back until it dies into the lower main roof
   { const mx = (47.8 + 58.8) / 2, ridge = 11.0, run = 5.9, yB = 5.4, eh = ridge - run * 8 / 12;
@@ -1946,6 +2076,8 @@ const gableFill = (pts) => poly(RG, pts, M.wallExt);
   // eyebrow roof across the wing front at the second-floor line
   roofQuad([[60.15, 4.55, 3.4], [93.85, 4.55, 3.4], [93.85, 3.95, 1.5], [60.15, 3.95, 1.5]], 'x');
   box(RG, 60.15, 1.42, 93.85, 1.55, 3.55, 4.0, M.trim);
+  window.__roofTrimmed = finishRoof();
+  buildPatches();
 }
 
 flushBuckets();
