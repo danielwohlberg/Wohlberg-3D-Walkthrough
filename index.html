@@ -89,6 +89,11 @@
   #loading{inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#4a5157;pointer-events:none;z-index:5}
   @media (min-width:768px){ #panel{max-height:calc(100% - 54px)} #walkUI{left:374px;transition:left .2s ease} body.panel-hidden #walkUI{left:16px} #walkHint{left:calc(50% + 165px)} #tourUI{left:calc(50% + 165px)} #caption{left:calc(50% + 165px)} body.panel-hidden #walkHint,body.panel-hidden #tourUI,body.panel-hidden #caption{left:50%} }
   @media (max-width:767px){
+    /* iPhone top bar: keep the Orbit/Walk segment at its natural width so neither label is clipped */
+    #topbar{gap:4px;padding-left:6px;padding-right:6px}
+    #topbar button{padding-left:6px;padding-right:6px}
+    #topbar .seg{flex:0 0 auto;flex-shrink:0}
+    #topbar .seg button{padding-left:6px;padding-right:6px}
     #topbar{display:flex}
     #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:72dvh;border-radius:18px 18px 0 0;padding:6px 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .28s ease;box-shadow:0 -8px 30px rgba(20,30,40,.2)}
     body.drawer-open #panel{transform:translateY(0)}
@@ -3958,7 +3963,7 @@ const PRESETS = [
   { id: 'dining-room', label: 'Dining room', mode: 'in', pos: [49.0, 27.5, 5.5], target: [55.5, 38.5, 3.9], fov: 72 },
   { id: 'mudroom', label: 'Mudroom', mode: 'in', pos: [11.5, 29.0, 5.5], target: [7.5, 34.5, 4.8], fov: 70 },
   { id: 'master-bedroom', label: 'Master bedroom', mode: 'in', pos: [79.0, 24.5, 9.25], target: [88.0, 31.0, 8.2], fov: 66 },
-  { id: 'master-bath', label: 'Master bath', mode: 'in', pos: [72.2, 25.0, 9.25], target: [73.8, 35.0, 7.5], fov: 76 },
+  { id: 'master-bath', label: 'Master bath', mode: 'in', pos: [73.6, 33.6, 9.25], target: [72.9, 24.0, 6.8], fov: 86 },   // just inside the open bath door, looking north: glass shower (left), shelves, brass chandelier, marble double vanity (right)
   { id: 'bonus-room', label: "Bonus room (+3')", mode: 'in', pos: [4.0, 19.0, 12.83], target: [21.0, 10.5, 10.3], fov: 72 },
   { id: 'll-living', label: 'Lower-level living', mode: 'in', pos: [76.5, 8.5, 1.5], target: [88.0, 16.5, 0.8], fov: 66 },
   { id: 'rec-room', label: "Kid's rec room", mode: 'in', pos: [58.0, 25.0, -2.42], target: [43.0, 30.5, -3.0], fov: 66 },
@@ -4108,6 +4113,7 @@ function syncUI() {
   if (W.on && W.flash !== undefined) { W.flash -= 0.25; if (W.flash <= 0) { W.flash = undefined; lastCap = ''; } }
   if (T.on) tourStopLabel();
   if (st === _ui) return; _ui = st;
+  { const seg = document.querySelector('#topbar .seg'); if (seg) seg.scrollLeft = 0; }   // mode changed: never leave the Orbit/Walk segment scrolled sideways
   $('walkUI').style.display = W.on ? 'flex' : 'none';
   $('walkHint').style.display = W.on && !narrow() && !matchMedia('(pointer: coarse)').matches ? 'block' : 'none';
   $('tourUI').style.display = T.on ? 'flex' : 'none';
