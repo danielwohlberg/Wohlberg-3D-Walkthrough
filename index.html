@@ -1742,6 +1742,123 @@ CUR = 'designed';
 // >>> DESIGNED
 {
 // ===========================================================================
+//  KITCHEN + PANTRY COFFEE BAR — Marielle's @dpiahome inspiration (Dec 23, 2026)
+//  Designed look only (this block builds the Designed furniture groups).
+//  · Main kitchen: creamy-white inset-look shaker cabinets, aged-brass bar pulls,
+//    warm-white veined quartz, warm-gray handmade zellige, curved plaster hood,
+//    brass pot filler, brass gooseneck, antique-brass cone sconces, vintage runner.
+//  · Coffee bar + pantry: warm light-oak cabinetry, bronze cup pulls / round knobs,
+//    veined stone slab counter + slab backsplash, glass hutch tower, beverage fridge,
+//    café espresso station.  The pantry brick walls are NOT touched.
+// ===========================================================================
+const KC = {};
+{
+  // aged / antique brass, brushed
+  KC.abrass = std({ color: '#b08d50', metalness: .55, roughness: .38 });
+  KC.bronze = std({ color: '#6a5842', metalness: .55, roughness: .42 });
+  KC.cream = '#f0ebdf';             // creamy-white painted cabinetry
+  KC.oak = '#d3b48a';               // warm natural light oak (coffee bar + pantry)
+  KC.hood = '#f1ede4';              // white plaster
+  const veins = (x, w, h, base, col, n) => { x.fillStyle = base; x.fillRect(0, 0, w, h);
+    for (let v = 0; v < n; v++) { x.strokeStyle = col(v); x.lineWidth = 0.5 + rnd() * 2.2; let px = rnd() * w, py = -10; x.beginPath(); x.moveTo(px, py);
+      while (py < h + 10) { px += (rnd() - 0.3) * 46; py += 16 + rnd() * 40; x.lineTo(px, py); } x.stroke(); }
+    for (let v = 0; v < 5; v++) { x.strokeStyle = 'rgba(170,160,145,0.10)'; x.lineWidth = 8 + rnd() * 14; x.beginPath(); x.moveTo(rnd() * w, 0); x.lineTo(rnd() * w, h); x.stroke(); } };
+  KC.quartzTex = canvasTex(512, 512, (x, w, h) => veins(x, w, h, '#f1ede4', () => 'rgba(176,166,150,' + (0.10 + rnd() * 0.22) + ')', 18), [1, 1]);
+  KC.quartz = std({ map: KC.quartzTex, roughness: .32 });                      // soft warm-white veined quartz
+  KC.slabTex = canvasTex(512, 512, (x, w, h) => veins(x, w, h, '#ece6da', v => v % 3 ? 'rgba(150,140,124,' + (0.14 + rnd() * 0.26) + ')' : 'rgba(196,182,160,' + (0.2 + rnd() * 0.25) + ')', 26), [1, 1]);
+  KC.slab = std({ map: KC.slabTex, roughness: .28 });                          // veined warm-white stone slab (coffee bar / pantry)
+  // handmade zellige: rectangular tiles in a running bond, soft warm-gray / greige with tonal variation
+  KC.zelTex = canvasTex(512, 256, (x, w, h) => { x.fillStyle = '#b3aea4'; x.fillRect(0, 0, w, h);
+    const tw = 64, th = 32;
+    for (let r = 0; r < h / th; r++) for (let i = -1; i <= w / tw; i++) { const tx = i * tw + (r % 2) * tw / 2;
+      const g = x.createLinearGradient(tx, r * th, tx + tw, r * th + th);
+      const l1 = 66 + rnd() * 10, l2 = 62 + rnd() * 10, hue = 42 + rnd() * 10, sat = 5 + rnd() * 6;
+      g.addColorStop(0, 'hsl(' + hue + ',' + sat + '%,' + l1 + '%)'); g.addColorStop(1, 'hsl(' + hue + ',' + sat + '%,' + l2 + '%)');
+      x.fillStyle = g; x.fillRect(tx + 2, r * th + 2, tw - 4, th - 4);
+      x.fillStyle = 'rgba(255,255,255,' + (0.04 + rnd() * 0.08) + ')'; x.fillRect(tx + 3, r * th + 3, tw - 6, 3);   // handmade glaze highlight
+      x.fillStyle = 'rgba(90,85,75,' + (0.05 + rnd() * 0.08) + ')'; x.fillRect(tx + 3, r * th + th - 5, tw - 6, 2); }
+  }, [0.75, 0.375]);
+  KC.zellige = std({ map: KC.zelTex, roughness: .32 });
+  // vintage Persian runner: muted plum / espresso field, warm-taupe medallions and borders
+  KC.runnerTex = canvasTex(1024, 256, (x, w, h) => {
+    const plum = '#5a3a44', esp = '#3d2c2a', taupe = '#a3907a', taupeLt = '#bda98f', plumLt = '#7a5560';
+    x.fillStyle = esp; x.fillRect(0, 0, w, h);
+    x.fillStyle = plum; x.fillRect(0, 14, w, h - 28);
+    // outer guard stripes
+    x.fillStyle = taupe; x.fillRect(0, 8, w, 5); x.fillRect(0, h - 13, w, 5);
+    x.fillStyle = taupeLt; for (let i = 0; i < w; i += 12) { x.fillRect(i + 3, 17, 6, 4); x.fillRect(i + 3, h - 21, 6, 4); }
+    x.fillStyle = esp; x.fillRect(0, 24, w, 3); x.fillRect(0, h - 27, w, 3);
+    // end borders
+    x.fillStyle = taupe; x.fillRect(8, 0, 5, h); x.fillRect(w - 13, 0, 5, h);
+    const field0 = 30, field1 = h - 30, cy = h / 2;
+    // repeating floral lattice in the field
+    for (let i = 24; i < w - 24; i += 26) for (let j = field0 + 8; j < field1 - 6; j += 24) { const ox = ((j / 24) | 0) % 2 ? 13 : 0;
+      x.strokeStyle = 'rgba(163,144,122,0.55)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(i + ox, j - 7); x.lineTo(i + ox + 6, j); x.lineTo(i + ox, j + 7); x.lineTo(i + ox - 6, j); x.closePath(); x.stroke();
+      x.fillStyle = 'rgba(189,169,143,0.45)'; x.beginPath(); x.arc(i + ox, j, 1.8, 0, Math.PI * 2); x.fill(); }
+    // medallions
+    const med = (cx, R) => { x.fillStyle = plum; x.beginPath(); x.ellipse(cx, cy, R * 1.15, R, 0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = taupeLt; x.lineWidth = 3; x.beginPath(); x.ellipse(cx, cy, R * 1.15, R, 0, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = taupe; x.lineWidth = 1.5; x.beginPath(); x.ellipse(cx, cy, R * 0.95, R * 0.82, 0, 0, Math.PI * 2); x.stroke();
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; x.fillStyle = k % 2 ? taupeLt : plumLt; x.beginPath(); x.ellipse(cx + Math.cos(a) * R * 0.72, cy + Math.sin(a) * R * 0.62, 5, 3, a, 0, Math.PI * 2); x.fill(); }
+      x.fillStyle = esp; x.beginPath(); x.ellipse(cx, cy, R * 0.5, R * 0.42, 0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = taupeLt; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, cy, R * 0.5, R * 0.42, 0, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = taupe; x.beginPath(); x.ellipse(cx, cy, R * 0.2, R * 0.17, 0, 0, Math.PI * 2); x.fill();
+      // pendant tips
+      for (const s of [-1, 1]) { x.fillStyle = taupeLt; x.beginPath(); x.moveTo(cx + s * R * 1.15, cy - 6); x.lineTo(cx + s * (R * 1.15 + 16), cy); x.lineTo(cx + s * R * 1.15, cy + 6); x.closePath(); x.fill(); } };
+    med(w * 0.5, 84); med(w * 0.17, 62); med(w * 0.83, 62);
+    // worn, faded patches
+    for (let k = 0; k < 90; k++) { x.fillStyle = 'rgba(200,185,165,' + (0.02 + rnd() * 0.05) + ')'; x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 10 + rnd() * 40, 6 + rnd() * 18, rnd() * 3, 0, Math.PI * 2); x.fill(); }
+  }, [1, 1]);
+  KC.runner = std({ map: KC.runnerTex, roughness: 1 });
+}
+// flat rug lying on the floor with the whole texture mapped once across it
+function kcRug(c, r, mat) {
+  const g = new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]); g.rotateX(-Math.PI / 2); g.translate((r[0] + r[2]) / 2, c.z + 0.014, (r[1] + r[3]) / 2);
+  addGeo(G(c.lv), g, mat, { cast: false });
+}
+// curved plaster range hood: bell-curved sides, flat top, stepped horizontal trim bands
+function kcHood(c, wx, xa, ya, yb, z0, z1) {            // wx = wall face x, xa = front x (projection), opening ya..yb along y
+  const yc = (ya + yb) / 2, hw = (yb - ya) / 2, out = xa - wx, topW = hw * 0.42, zb = z0 + 0.42, zt = z1 - 0.55;
+  const half = z => { if (z <= zb) return hw; if (z >= zt) return topW; const t = (z - zb) / (zt - zb); return topW + (hw - topW) * Math.pow(1 - t, 1.55); };
+  const N = 14, side = [];
+  for (let i = 0; i <= N; i++) { const z = zb + (zt - zb) * i / N; side.push([yc + half(z), z]); }
+  const prof = [[ya, z0], [yb, z0], [yb, zb], ...side.slice(1).reverse(), [yc - topW, z1], [yc + topW, z1] ].slice(0, 0);
+  const pts = [[ya, z0], [yb, z0], [yb, zb]];
+  for (let i = N; i >= 0; i--) { const z = zb + (zt - zb) * i / N; pts.push([yc + half(z), z]); }
+  pts.push([yc + topW, z1], [yc - topW, z1]);
+  for (let i = 0; i <= N; i++) { const z = zt - (zt - zb) * i / N; pts.push([yc - half(z), z]); }
+  pts.push([ya, zb]);
+  EXTR(c, pts, 'x', wx, xa, KC.hood);
+  // stepped trim: proud band at the bottom, a thinner band above it, and a crown band at the top
+  B(c, [wx, ya - 0.05, xa + 0.05, yb + 0.05], z0, z0 + 0.16, KC.hood);
+  B(c, [wx, ya - 0.02, xa + 0.02, yb + 0.02], z0 + 0.19, z0 + 0.27, KC.hood);
+  B(c, [wx, ya, xa - 0.02, yb], z0 + 0.30, z0 + 0.35, KC.cream);
+  const tw = topW + 0.05;
+  B(c, [wx, yc - tw - 0.04, xa - out * 0.0 + 0.04, yc + tw + 0.04], z1 - 0.2, z1 - 0.08, KC.hood);
+  B(c, [wx, yc - tw, xa + 0.02, yc + tw], z1 - 0.06, z1 + 0.06, KC.hood);
+  B(c, [wx, yc - topW, xa - out + topW + 0.0 + (hw - topW) * 0 + 0.0, yc + topW], z1 + 0.06, z1 + 0.1, KC.hood);
+}
+// brushed-brass wall pot filler: round escutcheon, articulated arm swung to the side, spout over the burners
+function kcPotFiller(c, wx, y, z, face) {               // face = +1 if the wall faces +x
+  const X = d => wx + face * d;
+  DISC(c, X(0.02), y, z, 0.11, 'x', 0.04, KC.abrass, 14);
+  ROD(c, [X(0.04), y, z], [X(0.2), y, z], 0.028, KC.abrass, 8);
+  ROD(c, [X(0.2), y, z], [X(0.22), y + 0.62, z + 0.05], 0.026, KC.abrass, 8);
+  SPH(c, X(0.21), y + 0.62, z + 0.05, 0.045, KC.abrass, 1, 8);
+  ROD(c, [X(0.22), y + 0.62, z + 0.05], [X(0.2), y + 0.02, z - 0.02], 0.024, KC.abrass, 8);
+  SPH(c, X(0.2), y + 0.02, z - 0.02, 0.04, KC.abrass, 1, 8);
+  ROD(c, [X(0.2), y + 0.02, z - 0.02], [X(0.2), y + 0.02, z - 0.2], 0.022, KC.abrass, 8);
+}
+// antique-brass cone sconce on the wall, facing dir = [dx, dy]
+function kcConeSconce(c, x, y, z, d) {
+  DISC(c, x + d[0] * 0.015, y + d[1] * 0.015, z + 0.12, 0.09, d[0] ? 'x' : 'y', 0.03, KC.abrass, 12);
+  ROD(c, [x, y, z + 0.12], [x + d[0] * 0.42, y + d[1] * 0.42, z + 0.2], 0.022, KC.abrass, 6);
+  const cx = x + d[0] * 0.46, cy = y + d[1] * 0.46;
+  CYL(c, cx, cy, z - 0.02, z + 0.3, 0.2, 0.05, KC.abrass, 16);
+  CYL(c, cx, cy, z - 0.03, z - 0.02, 0.18, 0.18, '#fff1d6', 16);
+}
+
+// ===========================================================================
 //  DESIGNED LOOK — modern-farmhouse interiors at the same sizes and positions
 //  (cream shaker cabinetry, warm wood, black hardware, woven textures, plants)
 // ===========================================================================
@@ -2081,20 +2198,27 @@ function door(c, r, f, a0, a1, h0, h1, col, pull = 'knob', hand = 1, glass = fal
   if (kind === 'cup') B(c, lat(r, f, m - 0.17, m + 0.17, D + 0.045, D + 0.14), Math.min(h1 - 0.2, hm + 0.08), Math.min(h1 - 0.1, hm + 0.18), P);
   else if (kind === 'bar') { const a = hand > 0 ? a1 - 0.16 : a0 + 0.12; B(c, lat(r, f, a, a + 0.04, D + 0.07, D + 0.13), hm - 0.35, hm + 0.35, P); }
   else if (kind === 'hbar') B(c, lat(r, f, m - 0.3, m + 0.3, D + 0.07, D + 0.13), h1 - 0.22, h1 - 0.17, P);
+  else if (kind === 'abar') { const L = Math.min(0.62, (a1 - a0) * 0.62), hz = h1 - h0 < 0.95 ? hm : h1 - 0.2;   // chunky aged-brass bar pull
+    for (const q of [m - L / 2, m + L / 2]) B(c, lat(r, f, q - 0.025, q + 0.025, D + 0.07, D + 0.15), hz - 0.025, hz + 0.025, KC.abrass);
+    B(c, lat(r, f, m - L / 2 - 0.03, m + L / 2 + 0.03, D + 0.14, D + 0.19), hz - 0.03, hz + 0.03, KC.abrass); }
+  else if (kind === 'abknob') { const a = hand > 0 ? a1 - 0.14 : a0 + 0.08, hk = h1 - h0 > 1.2 ? (h0 > 3 ? h0 + 0.25 : h1 - 0.3) : hm, q = lat(r, f, a + 0.035, a + 0.035, D + 0.12, D + 0.12); SPH(c, q[0], q[1], hk, 0.055, KC.abrass, 1, 10); }   // round aged-brass knob  else if (kind === 'bcup') { B(c, lat(r, f, m - 0.18, m + 0.18, D + 0.045, D + 0.12), Math.min(h1 - 0.2, hm + 0.08), Math.min(h1 - 0.1, hm + 0.18), KC.bronze); }   // aged-bronze cup pull
   else if (kind === 'knob') { const a = hand > 0 ? a1 - 0.14 : a0 + 0.08, hk = h1 - h0 > 1.2 ? (h0 > 3 ? h0 + 0.25 : h1 - 0.3) : hm; B(c, lat(r, f, a, a + 0.07, D + 0.07, D + 0.13), hk - 0.035, hk + 0.035, P); }
 }
 // base cabinets: o.col, o.top (material), o.lay = 'ddD…' per bay: d = door, D = drawer stack, o = open shelf with baskets, w = wine fridge, a = appliance panel (steel)
 function dBase(c, grp, r, f, o = {}) {
   const W = W_(r, f), D = D_(r, f), col = o.col || DC.cream, n = o.lay ? o.lay.length : Math.max(1, Math.round(W / 1.6)), top = o.h ?? 3.0, P = o.pull;
-  B(c, part(r, f, 0, D - 0.22, 0.02), 0, 0.34, DC.char);
+  const PD = P && P.D ? P.D : (P ? P : 'cup'), Pd = P && P.d ? P.d : (P || 'knob');   // P = {d, D}: separate door / drawer hardware
+  B(c, part(r, f, 0, D - 0.22, 0.02), 0, 0.34, o.toe || DC.char);
   B(c, part(r, f, 0, D - 0.08, 0.0), 0.34, top - 0.12, col);
   for (let i = 0; i < n; i++) {
     const a0 = i * W / n + 0.03, a1 = (i + 1) * W / n - 0.03, k = o.lay ? o.lay[i] : (i % 3 === 1 ? 'D' : 'd'), rr = part(r, f, 0, D - 0.08);
-    if (k === 'D') { const hs = [0.4, 1.32, 2.12, top - 0.16]; for (let j = 0; j < 3; j++) door(c, rr, f, a0, a1, hs[j] + (j ? 0.04 : 0), hs[j + 1], col, P ? P : 'cup'); }
+    if (k === 'D') { const hs = [0.4, 1.32, 2.12, top - 0.16]; for (let j = 0; j < 3; j++) door(c, rr, f, a0, a1, hs[j] + (j ? 0.04 : 0), hs[j + 1], col, PD); }
     else if (k === 'o') { B(c, lat(rr, f, a0, a1, D - 0.1, D - 0.07), 0.4, top - 0.16, DC.char); const q = lat(r, f, a0 + 0.08, a1 - 0.08, D - 0.6, D - 0.04); basket(c, q, 0.45, 1.5); basket(c, q, 1.65, 2.7); }
     else if (k === 'w') { B(c, lat(rr, f, a0, a1, D - 0.08, D - 0.03), 0.4, top - 0.16, DC.black); const q = lat(rr, f, a0 + 0.1, a1 - 0.1, D - 0.03, D - 0.01); box(c.lv, q[0], q[1], q[2], q[3], c.z + 0.5, c.z + top - 0.3, DM.glassC, { cast: false }); for (let j = 0; j < 5; j++) B(c, lat(rr, f, a0 + 0.12, a1 - 0.12, D - 0.05, D - 0.02), 0.7 + j * 0.42, 0.73 + j * 0.42, DM.steel); B(c, lat(rr, f, a0 + 0.1, a0 + 0.14, D - 0.02, D + 0.05), 1.0, 2.4, DM.steel); }
     else if (k === 'a') { B(c, lat(rr, f, a0, a1, D - 0.08, D - 0.02), 0.4, top - 0.16, DM.steel); B(c, lat(rr, f, a0 + 0.2, a1 - 0.2, D - 0.02, D + 0.05), top - 0.5, top - 0.44, DM.steel); }
-    else { door(c, rr, f, a0, (a0 + a1) / 2 - 0.015, 0.4, top - 0.16, col, P || 'knob', 1); door(c, rr, f, (a0 + a1) / 2 + 0.015, a1, 0.4, top - 0.16, col, P || 'knob', -1); }
+    else { door(c, rr, f, a0, (a0 + a1) / 2 - 0.015, 0.4, top - 0.16, col, Pd, 1); door(c, rr, f, (a0 + a1) / 2 + 0.015, a1, 0.4, top - 0.16, col, Pd, -1); }
+    if (o.foot && k !== 'w' && k !== 'o') { const fw = Math.min(0.3, (a1 - a0) * 0.3);   // furniture-style feet at the bay ends
+      for (const [q0, q1] of [[a0, a0 + fw], [a1 - fw, a1]]) B(c, lat(r, f, q0, q1, D - 0.2, D + 0.0), 0, 0.36, col); }
   }
   if (o.top !== false) { const t = part(r, f, 0, D + (o.over ?? 0.02), o.side ?? 0); UVB(c, t, top - 0.12, top, o.top || DM.quartz, 5); }
   if (!o.noReg) reg(c, grp, o.name || 'base cabinets', r, top, !!o.fixture);
@@ -2399,41 +2523,55 @@ function cofferEN() {                                                 // dining 
   B(k, [25.2, 20.36, 25.29, 20.43], 1.8, 6.2, DM.steel); B(k, [25.2, 20.87, 25.29, 20.94], 1.8, 6.2, DM.steel); B(k, [22.45, 17.95, 25.1, 23.35], 7.75, 7.95, DC.char);
   reg(k, 'kitchen', 'refrigerator + freezer', [22.45, 17.95, 25.2, 23.35], 7.95);
   // --- range wall: 2'-1" of counter to the right (north) of the 36" range, plaster hood, open shelves ---
-  dBase(k, 'kitchen', [22.45, 28.0, 24.95, 30.08], 'E', { col: FO, lay: 'D', noReg: true });
-  B(k, [22.45, 33.08, 24.87, 33.35], 0.34, 2.88, FO); UVB(k, [22.45, 33.08, 24.97, 33.4], 2.88, 3.0, DM.quartz, 5);
+  dBase(k, 'kitchen', [22.45, 28.0, 24.95, 30.08], 'E', { col: KC.cream, lay: 'D', noReg: true, pull: { d: 'abar', D: 'abar' }, toe: KC.cream, foot: true });   // creamy-white inset shaker, aged-brass bar pulls
+  B(k, [22.45, 33.08, 24.87, 33.35], 0.34, 2.88, KC.cream); UVB(k, [22.45, 33.08, 24.97, 33.4], 2.88, 3.0, KC.quartz, 5);
   B(k, [22.45, 30.08, 24.75, 33.08], 0, 0.34, DC.char); B(k, [22.45, 30.08, 24.9, 33.08], 0.34, 3.0, DM.steel);
   B(k, [22.55, 30.13, 24.86, 33.03], 3.0, 3.06, DC.black);
   for (const y of [30.62, 31.58, 32.54]) for (const x of [23.15, 24.2]) { RING(k, x, y, 3.09, 0.26, 0.03, 'z', DM.black); B(k, [x - 0.3, y - 0.02, x + 0.3, y + 0.02], 3.06, 3.11, DM.black); B(k, [x - 0.02, y - 0.3, x + 0.02, y + 0.3], 3.06, 3.11, DM.black); }
   B(k, [24.9, 30.2, 24.95, 32.96], 0.6, 2.35, DM.steel); B(k, [24.94, 30.6, 24.965, 32.56], 1.0, 1.9, DC.black); ROD(k, [25.03, 30.35, 2.42], [25.03, 32.81, 2.42], 0.04, DM.steel);
   for (let i = 0; i < 6; i++) DISC(k, 24.97, 30.45 + i * 0.45, 2.74, 0.09, 'x', 0.1, DM.black, 10);
   CYL(k, 23.15, 31.58, 3.11, 3.6, 0.38, 0.38, DC.char, 16); CYL(k, 23.15, 31.58, 3.6, 3.64, 0.4, 0.4, DC.char, 16); SPH(k, 23.15, 31.58, 3.68, 0.06, DC.black, 1, 6);   // stock pot
-  UVB(k, [22.45, 27.95, 22.5, 35.85], 3.0, 5.6, DM.zellige, 1.3);
-  B(k, [22.45, 29.75, 24.35, 33.41], 5.55, 5.95, DC.wood);                                       // hood: wood band under a tapered plaster body
-  EXTR(k, [[29.78, 5.95], [33.38, 5.95], [32.4, 9.0], [30.76, 9.0]], 'x', 22.45, 24.3, DC.bone);
-  ROD(k, [22.5, 30.9, 4.5], [23.2, 30.9, 4.5], 0.025, DM.black); ROD(k, [23.2, 30.9, 4.5], [23.2, 31.5, 4.5], 0.025, DM.black); ROD(k, [23.2, 31.5, 4.5], [23.2, 31.5, 4.3], 0.025, DM.black);   // pot filler
-  for (const [y0, y1, v] of [[28.1, 29.65, 0], [33.55, 35.75, 1]]) for (const h of [4.65, 5.85]) { const r = [22.5, y0, 23.45, y1]; openShelf(k, r, 'E', h); ceramics(k, r, 'E', h + 0.11, v + (h > 5 ? 2 : 0)); }
+  UVB(k, [22.45, 27.95, 22.5, 35.85], 3.0, 9.3, KC.zellige, 1.3);   // warm-gray handmade zellige, full height behind the hood
+  kcHood(k, 22.5, 24.35, 29.72, 33.44, 5.6, 9.05);                                             // curved white plaster hood with stepped trim
+  kcPotFiller(k, 22.5, 30.95, 4.55, 1);                                                        // brushed-brass wall pot filler centred over the burners
+  dUpper(k, [22.45, 28.0, 23.75, 29.66], 'E', { col: KC.cream, n: 1, h0: 4.55, h1: 7.9, pull: 'abar' });     // creamy uppers flanking the hood
+  dUpper(k, [22.45, 33.5, 23.75, 35.85], 'E', { col: KC.cream, n: 2, h0: 4.55, h1: 7.9, pull: 'abar', glass: true });
+  { const r = [22.45, 33.5, 23.75, 35.85], f = 'E';                                             // glass-front upper with crisp white muntins, toward the sink window
+    for (const [a0, a1] of [[0.03, 1.15], [1.2, 2.32]]) { const D = D_(r, f);
+      for (const t of [0.36, 0.66]) B(k, lat(r, f, a0 + (a1 - a0) * t - 0.018, a0 + (a1 - a0) * t + 0.018, D + 0.04, D + 0.075), 4.62, 7.84, KC.cream);
+      B(k, lat(r, f, a0 + 0.04, a1 - 0.04, D + 0.04, D + 0.075), 6.2, 6.235, KC.cream); } }
   B(k, [22.52, 28.35, 22.6, 29.45], 3.0, 4.3, DC.woodLt); B(k, [22.6, 28.6, 22.66, 29.5], 3.0, 3.95, DC.wood);              // cutting boards leaning on the tile
   CYL(k, 24.3, 28.45, 3.0, 3.5, 0.2, 0.2, DC.bone, 12); for (let i = 0; i < 5; i++) ROD(k, [24.3, 28.45, 3.4], [24.3 + Math.cos(i * 1.3) * 0.16, 28.45 + Math.sin(i * 1.3) * 0.16, 4.2], 0.02, i % 2 ? DC.wood : DC.woodLt, 4);
   reg(k, 'kitchen', 'range run', [22.45, 28.0, 24.95, 33.35], 3.0);
   // --- sink run under the windows: apron-front sink, bridge faucet, dishwasher ---
   { const r = [22.45, 33.35, 37.0, 35.85];
-    dBase(k, 'kitchen', r, 'N', { col: FO, lay: 'dDdaddDdd', top: false, name: 'sink run' });
-    basinTop(k, r, 'N', 3.0, DM.quartz, [[7.05, 9.8]], { th: 0.12, d0: 0.5, front: 0.3, over: 0.02 });
+    dBase(k, 'kitchen', r, 'N', { col: KC.cream, lay: 'dDdaddDdd', top: false, name: 'sink run', pull: { d: 'abar', D: 'abar' }, toe: KC.cream, foot: true });
+    basinTop(k, r, 'N', 3.0, KC.quartz, [[7.05, 9.8]], { th: 0.12, d0: 0.5, front: 0.3, over: 0.02 });
     RB(k, lat(r, 'N', 6.98, 9.87, 2.2, 2.56), 2.0, 3.0, DC.white, 0.04); B(k, lat(r, 'N', 7.15, 9.7, 0.6, 2.1), 2.45, 2.5, DC.white);
-    faucet(k, 30.87, 35.55, 3.0, [0, -1], DM.black, 1.05);
+    faucet(k, 30.87, 35.55, 3.0, [0, -1], KC.abrass, 1.05);                                       // brushed-brass gooseneck
     CYL(k, 32.6, 35.5, 3.0, 3.45, 0.07, 0.08, DC.bone, 8); dPlant(k, null, 33.9, 35.45, 0.5, 3.0, false, 'bush', 'terra'); dPlant(k, null, 28.3, 35.5, 0.45, 3.0, false, 'trail', 'bone');
     bowls(k, 26.0, 35.2, 3.0, 2, DC.bone, 0.36); fruitBowl(k, 35.6, 34.9, 3.0); }
+  { // warm-gray zellige around the sink windows: below the sills, between and beside the windows, and above the heads
+    const wy = [35.8, 35.86], Z = KC.zellige, wins = [[24.3, 26.6], [27.1, 30.2], [30.3, 33.3], [33.4, 36.4]], top = 7.9;
+    UVB(k, [22.45, wy[0], 37.0, wy[1]], 3.0, 3.5, Z, 1.3);
+    const edges = [22.45, ...wins.flat(), 37.0];
+    for (let i = 0; i < edges.length; i += 2) if (edges[i + 1] - edges[i] > 0.02) UVB(k, [edges[i], wy[0], edges[i + 1], wy[1]], 3.5, 6.83, Z, 1.3);
+    UVB(k, [22.45, wy[0], 37.0, wy[1]], 6.83, top, Z, 1.3);
+    for (const x of [25.45, 31.8, 35.0]) kcConeSconce(k, x, 35.8, 7.2, [0, -1]);                 // antique-brass cone sconces above the windows
+  }
   hangPlant(k, 23.6, 35.2, 8.25, 5.9);
   // --- island: sage base, thick butcher-block top with seating overhang, woven stools, dome pendants ---
-  dBase(k, 'island', [28.0, 27.0, 37.0, 30.0], 'S', { col: FO, lay: 'DdDdD', top: false, name: 'island' });
-  UVB(k, [27.85, 26.2, 37.15, 30.12], 2.88, 3.06, DM.butcher, 3);
-  for (const x of [28.05, 36.95]) B(k, [x - 0.14, 26.3, x + 0.14, 26.58], 0, 2.88, FO);
+  dBase(k, 'island', [28.0, 27.0, 37.0, 30.0], 'S', { col: KC.cream, lay: 'DdDdD', top: false, name: 'island', pull: { d: 'abar', D: 'abar' }, toe: KC.cream, foot: true });
+  { const r = [28.0, 27.0, 37.0, 30.0], f = 'N', D = D_(r, f), W = W_(r, f);                       // island back (sink side): creamy inset panels with brass pulls
+    for (let i = 0; i < 5; i++) { const a0 = i * W / 5 + 0.08, a1 = (i + 1) * W / 5 - 0.08; door(k, r, f, a0, a1, 0.42, 2.82, KC.cream, 'abar'); } }
+  UVB(k, [27.85, 26.2, 37.15, 30.12], 2.88, 3.06, KC.quartz, 5);                                  // warm-white veined quartz island top
+  for (const x of [28.05, 36.95]) B(k, [x - 0.14, 26.3, x + 0.14, 26.58], 0, 2.88, KC.cream);   // furniture-style island legs
   for (const x of [29.1, 31.2, 33.3, 35.4]) dStool(k, x, 25.75, 'S');
   reg(k, 'island', 'stools', [28.45, 25.1, 36.05, 26.4], 3.25);
   for (const x of [29.5, 32.5, 35.5]) dPendant(k, x, 28.5, cathC(x, 28.5), 6.25, 3.06);
   fruitBowl(k, 30.2, 28.5, 3.06); UVB(k, [32.6, 28.0, 34.2, 29.0], 3.06, 3.12, mc(DC.woodLt), 2); RB(k, [32.9, 28.2, 33.8, 28.7], 3.12, 3.4, DC.clay, 0.12);
   CYL(k, 35.6, 28.5, 3.06, 3.9, 0.16, 0.24, DC.bone, 12); for (let i = 0; i < 5; i++) ROD(k, [35.6, 28.5, 3.8], [35.6 + Math.cos(i * 1.4) * 0.5, 28.5 + Math.sin(i * 1.4) * 0.5, 5.2 + (i % 2) * 0.3], 0.015, DC.leafDk, 4);
-  UVB(k, [28.4, 30.5, 36.6, 33.0], 0.005, 0.05, DM.jute, 1.2, { cast: false });
+  kcRug(k, [28.1, 30.55, 36.9, 32.95], KC.runner);                                              // vintage plum / espresso / taupe runner in the work aisle
   { // round four-seat kitchen table, centred on the back French doors
     const cx = 41.85, cy = 30.2;
     CYL(k, cx, cy, 2.4, 2.52, 1.75, 1.75, DM.butcher, 32); CYL(k, cx, cy, 0.12, 2.4, 0.16, 0.22, DC.woodDk, 12); CYL(k, cx, cy, 0, 0.12, 0.95, 1.0, DC.woodDk, 20);
@@ -2441,33 +2579,63 @@ function cofferEN() {                                                 // dining 
     CYL(k, cx, cy, 2.52, 3.0, 0.14, 0.2, DC.bone, 12); for (let i = 0; i < 5; i++) ROD(k, [cx, cy, 2.95], [cx + Math.cos(i * 1.3) * 0.4, cy + Math.sin(i * 1.3) * 0.4, 3.9 + (i % 2) * 0.25], 0.014, DC.leafDk, 4);
     dPendant(k, cx, cy, cathC(cx, cy), 6.3, 2.52, { rad: 0.85 });
     reg(k, 'table', 'kitchen table', [cx - 2.83, cy - 2.83, cx + 2.83, cy + 2.83], 3.0, true); }
-  // --- coffee bar on the 4' wall beside the fireplace, facing the refrigerator ---
-  dBase(k, 'bar', [31.9, 18.0, 33.95, 22.0], 'W', { col: FO, lay: 'dD', name: 'coffee bar' });
-  dUpper(k, [32.85, 18.0, 33.95, 22.0], 'W', { col: FO, n: 3, glass: true }); UVB(k, [33.9, 18.0, 33.95, 22.0], 3.0, 4.5, DM.zellige, 1.3);
-  B(k, [32.9, 18.5, 33.8, 19.6], 3.0, 4.1, DM.steel); B(k, [32.9, 18.5, 33.8, 19.6], 4.1, 4.2, DC.black); B(k, [32.7, 18.6, 32.9, 19.5], 3.0, 3.08, DM.steel); CYL(k, 32.78, 19.05, 3.75, 3.95, 0.09, 0.09, DM.black, 8); ROD(k, [32.78, 19.05, 3.75], [32.5, 19.3, 3.72], 0.025, DC.black);
-  B(k, [33.2, 20.0, 33.8, 20.55], 3.0, 3.75, DC.char); CYL(k, 33.5, 20.27, 3.75, 4.2, 0.2, 0.26, DM.glassC, 10);
-  mugs(k, 32.35, 20.95, 3.0, 3, 0.0, 0.3, [DC.white, DC.bone, DC.sage]); for (const [y, col] of [[21.3, DC.bone], [21.65, DC.clay]]) { CYL(k, 33.5, y, 3.0, 3.5, 0.15, 0.15, col, 10); CYL(k, 33.5, y, 3.5, 3.55, 0.16, 0.16, DC.wood, 10); }
+  // --- coffee bar on the 4' wall beside the fireplace, facing the refrigerator (warm light-oak café style) ---
+  dBase(k, 'bar', [31.9, 18.0, 33.95, 22.0], 'W', { col: KC.oak, lay: 'wd', name: 'coffee bar', pull: { d: 'abknob', D: 'bcup' }, toe: DC.char });
+  UVB(k, [33.9, 18.0, 33.95, 22.0], 3.0, 7.35, KC.slab, 4);                                     // matching veined stone slab backsplash
+  { // tall glass-front hutch tower resting on the counter, dark-bronze cremone latch, glassware inside
+    const hy0 = 21.0, hy1 = 22.0, hx0 = 33.05, hx1 = 33.95, h0 = 3.0, h1 = 7.3, O = KC.oak;
+    B(k, [hx1 - 0.04, hy0, hx1, hy1], h0, h1, O);                                              // back
+    B(k, [hx0, hy0, hx1, hy0 + 0.06], h0, h1, O); B(k, [hx0, hy1 - 0.06, hx1, hy1], h0, h1, O); // sides
+    for (const z of [4.35, 5.65]) box('EN', hx0 + 0.08, hy0 + 0.06, hx1 - 0.04, hy1 - 0.06, z, z + 0.05, DM.glassC, { cast: false });
+    B(k, [hx0 - 0.04, hy0 - 0.03, hx0 + 0.03, hy1 + 0.03], h1, h1 + 0.12, O);                  // crown
+    B(k, [hx0, hy0 - 0.03, hx0 + 0.07, hy0 + 0.08], h0, h1, O); B(k, [hx0, hy1 - 0.08, hx0 + 0.07, hy1 + 0.03], h0, h1, O);   // door stiles
+    B(k, [hx0, hy0, hx0 + 0.07, hy1], h0, h0 + 0.08, O); B(k, [hx0, hy0, hx0 + 0.07, hy1], h1 - 0.08, h1, O);
+    box('EN', hx0 + 0.02, hy0 + 0.08, hx0 + 0.04, hy1 - 0.08, h0 + 0.08, h1 - 0.08, DM.glassC, { cast: false });
+    B(k, [hx0 - 0.03, (hy0 + hy1) / 2 - 0.015, hx0, (hy0 + hy1) / 2 + 0.015], h0 + 0.35, h1 - 0.35, KC.bronze);   // cremone bolt
+    SPH(k, hx0 - 0.05, (hy0 + hy1) / 2 - 0.06, 5.0, 0.04, KC.bronze, 1, 8);
+    for (const [yy, z] of [[21.25, 3.0], [21.6, 3.0], [21.25, 4.4], [21.62, 4.4], [21.3, 5.7], [21.65, 5.7]]) { CYL(k, 33.5, yy, z + 0.0, z + 0.42, 0.11, 0.12, DM.glassC, 10); CYL(k, 33.5, yy, z + 0.42, z + 0.46, 0.12, 0.1, DM.glassC, 10); }
+  }
+  dUpper(k, [32.85, 18.0, 33.95, 21.0], 'W', { col: KC.oak, n: 2, h0: 4.55, h1: 7.3, pull: 'abknob' });
+  // café espresso station
+  B(k, [32.95, 18.2, 33.85, 19.35], 3.0, 3.95, DC.white); B(k, [32.95, 18.2, 33.85, 19.35], 3.95, 4.12, DM.steel);       // white + stainless espresso machine
+  B(k, [32.9, 18.28, 32.95, 19.27], 3.35, 3.9, DM.steel); B(k, [32.78, 18.55, 32.92, 18.7], 3.55, 3.62, DC.black);
+  B(k, [32.85, 18.25, 33.3, 19.3], 3.0, 3.06, DM.steel); CYL(k, 33.1, 18.78, 3.06, 3.3, 0.1, 0.09, DC.white, 10);        // drip tray + cup
+  B(k, [33.3, 19.5, 33.88, 20.15], 3.0, 3.7, DM.steel); B(k, [33.3, 19.5, 33.88, 20.15], 3.7, 3.95, '#2a2724');          // grinder
+  { const tx0 = 32.35, tx1 = 33.3, ty0 = 20.1, ty1 = 21.0;                                     // dark-wood footed riser tray
+    for (const [fx, fy] of [[tx0 + 0.08, ty0 + 0.08], [tx1 - 0.08, ty0 + 0.08], [tx0 + 0.08, ty1 - 0.08], [tx1 - 0.08, ty1 - 0.08]]) CYL(k, fx, fy, 3.0, 3.12, 0.05, 0.06, DC.woodDk, 8);
+    UVB(k, [tx0, ty0, tx1, ty1], 3.12, 3.22, mc(DC.woodDk), 2);
+    CYL(k, 32.72, 20.36, 3.22, 3.78, 0.2, 0.2, DM.glassC, 14); CYL(k, 32.72, 20.36, 3.24, 3.62, 0.18, 0.18, '#4a3122', 14);   // apothecary jar of coffee beans
+    SPH(k, 32.72, 20.36, 3.84, 0.17, DM.glassC, 0.45, 12); SPH(k, 32.72, 20.36, 3.93, 0.045, DM.glassC, 1, 8);
+    for (let i = 0; i < 4; i++) { const sy = 20.62 + (i % 2) * 0.0, sx = 33.08; }
+    for (const [sx, sy] of [[33.1, 20.28], [33.1, 20.52], [33.1, 20.78]]) { }
+    for (let i = 0; i < 4; i++) { const sx = i < 2 ? 33.02 : 33.2, sy = 20.3 + (i % 2) * 0.42;
+      B(k, [sx - 0.07, sy - 0.07, sx + 0.07, sy + 0.07], 3.22, 3.72, DM.glassC); B(k, [sx - 0.05, sy - 0.05, sx + 0.05, sy + 0.05], 3.24, 3.58, ['#c9a15a', '#e8e0c8', '#8a5a3a', '#d9c7a0'][i]);
+      CYL(k, sx, sy, 3.72, 3.8, 0.03, 0.03, DC.white, 8); CYL(k, sx, sy, 3.8, 3.9, 0.035, 0.03, KC.abrass, 8); B(k, [sx - 0.08, sy - 0.015, sx + 0.02, sy + 0.015], 3.88, 3.92, KC.abrass); }   // syrup bottles with gold pumps
+  }
+  CYL(k, 32.45, 19.75, 3.0, 3.42, 0.13, 0.16, DC.bone, 12);                                      // small ceramic vase
+  for (let i = 0; i < 6; i++) ROD(k, [32.45, 19.75, 3.4], [32.45 + Math.cos(i * 1.1) * 0.2, 19.75 + Math.sin(i * 1.1) * 0.2, 4.05 + (i % 2) * 0.15], 0.012, i % 2 ? DC.leafDk : DC.leaf, 4);
+  mugs(k, 32.35, 18.35, 3.0, 2, 0.0, 0.26, [DC.white, DC.bone]);
   // pantry pocket doors, slid almost fully into the wall
   for (const [a, b] of [[24.25, 26.25], [29.55, 31.55]]) { B(k, [a, 17.56, b, 17.64], 0, 6.95, DC.woodLt); B(k, [a + 0.2, 17.54, b - 0.2, 17.66], 0.6, 3.2, DC.woodLt); B(k, [a + 0.2, 17.54, b - 0.2, 17.66], 3.5, 6.5, DC.woodLt); }
   B(k, [26.05, 17.5, 26.12, 17.7], 3.2, 3.6, DM.black); B(k, [29.68, 17.5, 29.75, 17.7], 3.2, 3.6, DM.black);
 
   // --- pantry: French-oak upper and lower cabinets on the west wall, counter under exposed brick on the old exterior wall, window seat ---
-  const pa = ctx('EN', 'pantry'), WW = FO;
+  const pa = ctx('EN', 'pantry'), WW = KC.oak;                                   // coffee-bar theme carried into the pantry
   { const r = [22.45, 8.1, 24.2, 17.3];
-    dBase(pa, 'fx', r, 'E', { col: WW, lay: 'dDwdDd', top: false, name: 'pantry cabinets', fixture: true, pull: DM.brass });
+    dBase(pa, 'fx', r, 'E', { col: WW, lay: 'dDwdDd', top: false, name: 'pantry cabinets', fixture: true, pull: { d: 'abknob', D: 'bcup' } });
     for (let j = 0; j < 4; j++) cans(pa, 23.85, 11.3, 'y', 1.3, 0.73 + j * 0.42, j);          // beverage fridge: soda and sparkling water
-    basinTop(pa, r, 'E', 3.0, DM.marble, [[5.2, 6.5]], { th: 0.14, d0: 0.42, front: 0.3, over: 0.03 }); faucet(pa, 22.7, 13.95, 3.0, [1, 0], DM.brass, 0.85);
-    UVB(pa, [22.45, 8.1, 22.5, 17.3], 3.0, 4.6, DM.zellige, 1.3);
-    dUpper(pa, [22.45, 8.1, 23.7, 17.3], 'E', { col: WW, n: 6, h0: 4.6, h1: 7.3, pull: DM.brass });
+    basinTop(pa, r, 'E', 3.0, KC.slab, [[5.2, 6.5]], { th: 0.14, d0: 0.42, front: 0.3, over: 0.03 }); faucet(pa, 22.7, 13.95, 3.0, [1, 0], KC.abrass, 0.85);
+    UVB(pa, [22.45, 8.1, 22.5, 17.3], 3.0, 4.6, KC.slab, 4);                                      // veined stone slab backsplash (west wall, not brick)
+    dUpper(pa, [22.45, 8.1, 23.7, 17.3], 'E', { col: WW, n: 6, h0: 4.6, h1: 7.3, pull: 'abknob' });
     B(pa, [22.75, 8.9, 23.85, 10.4], 3.0, 3.05, DC.wood); for (const [y, f] of [[9.2, '#e9c46a'], [9.6, '#7a3b2e'], [10.0, '#d9a441']]) jar(pa, 23.0, y, 3.05, f, 0.75, 0.16); tumblers(pa, 23.55, 9.1, 'y', 1.2, 3.05);
     CYL(pa, 23.3, 11.2, 3.0, 3.75, 0.24, 0.28, DM.glassC, 14); CYL(pa, 23.3, 11.2, 3.02, 3.55, 0.22, 0.25, '#f2d16b', 14); cans(pa, 23.5, 11.75, 'y', 0.75, 3.0, 2);   // lemonade pitcher, soda
     jarRow(pa, 22.95, 14.9, 'y', 2.3, 3.0, 3);
     bowls(pa, 23.5, 15.9, 3.0, 1, DC.bone, 0.4); for (const [dx, dy] of [[0, 0], [0.16, 0.1], [-0.12, 0.14]]) SPH(pa, 23.5 + dx, 15.9 + dy, 3.2, 0.11, '#e8c53a', 1, 8); }
-  dBase(pa, 'fx', [22.45, 6.0, 24.65, 8.1], 'S', { col: WW, lay: 'd', top: DM.marble, name: 'pantry corner counter', fixture: true, pull: DM.brass });
-  dBase(pa, 'fx', [31.65, 6.0, 33.65, 8.1], 'S', { col: WW, lay: 'D', top: DM.marble, name: 'pantry counter', fixture: true, pull: DM.brass });
+  dBase(pa, 'fx', [22.45, 6.0, 24.65, 8.1], 'S', { col: WW, lay: 'd', top: KC.slab, name: 'pantry corner counter', fixture: true, pull: { d: 'abknob', D: 'bcup' } });
+  dBase(pa, 'fx', [31.65, 6.0, 33.65, 8.1], 'S', { col: WW, lay: 'D', top: KC.slab, name: 'pantry counter', fixture: true, pull: { d: 'abknob', D: 'bcup' } });
   CYL(pa, 23.3, 6.9, 3.0, 3.7, 0.2, 0.2, DC.bone, 12); CYL(pa, 23.9, 7.3, 3.0, 3.5, 0.16, 0.16, DC.bone, 12);
   // east wall, left of the chimney: counter over cabinets, exposed brick above (this was the outside wall of the old house)
-  dBase(pa, 'fx', [31.95, 8.1, 33.65, 11.55], 'W', { col: WW, lay: 'dD', top: DM.marble, name: 'brick-wall counter', fixture: true, pull: DM.brass });
+  dBase(pa, 'fx', [31.95, 8.1, 33.65, 11.55], 'W', { col: WW, lay: 'dD', top: KC.slab, name: 'brick-wall counter', fixture: true, pull: { d: 'abknob', D: 'bcup' } });
   EXTR(pa, [[6.0, 3.0], [11.6, 3.0], [11.6, cathC(33.7, 11.6) - 0.05], [6.0, cathC(33.7, 6.0) - 0.05]], 'x', 33.63, 33.7, DM.brickRed);
   // back of the fireplace, seen from the pantry: the brick is painted white
   EXTR(pa, [[11.56, 0], [17.4, 0], [17.4, cathC(32.2, 17.4) - 0.05], [11.56, cathC(32.2, 11.56) - 0.05]], 'x', 32.14, 32.2, DM.brickWhite);
@@ -2476,7 +2644,7 @@ function cofferEN() {                                                 // dining 
   openShelf(pa, [32.75, 8.2, 33.63, 11.5], 'W', 4.9, DC.wood, 0.1); ceramics(pa, [32.75, 8.2, 33.63, 11.5], 'W', 5.0, 1);
   { const r = [24.7, 6.0, 31.6, 7.6];                                 // window seat: nothing rises across the glass (2'-6" sill)
     B(pa, r, 0, 0.3, DC.char); B(pa, [r[0], r[1], r[2], r[3] - 0.06], 0.3, 2.1, WW);
-    for (let i = 0; i < 4; i++) door(pa, [r[0], r[1], r[2], r[3] - 0.06], 'S', i * 6.9 / 4 + 0.04, (i + 1) * 6.9 / 4 - 0.04, 0.36, 2.06, WW, DM.brass);
+    for (let i = 0; i < 4; i++) door(pa, [r[0], r[1], r[2], r[3] - 0.06], 'S', i * 6.9 / 4 + 0.04, (i + 1) * 6.9 / 4 - 0.04, 0.36, 2.06, WW, 'abknob');
     RB(pa, [r[0] + 0.03, r[1] + 0.03, r[2] - 0.03, r[3]], 2.1, 2.42, DC.oat, 0.1); reg(pa, 'fx', 'window seat', r, 2.42, true); }
   dPendant(pa, 27.3, 12.4, cathC(27.3, 12.4), 6.7, 0, { rad: 0.6 });
   UVB(pa, [25.3, 9.0, 29.0, 16.6], 0.005, 0.05, DM.jute, 1.2, { cast: false });
@@ -3958,6 +4126,7 @@ const PRESETS = [
   { id: 'mara-bedroom', label: "Mara's room (purple · books & animals)", mode: 'in', pos: [78.6, 15.6, 9.25], target: [90.0, 8.0, 7.6], fov: 74 },
   { id: 'front-entry', label: 'Front entrance · panelled wall', mode: 'in', pos: [52.0, 14.0, 5.5], target: [59.5, 9.5, 4.3], fov: 72 },
   { id: 'kitchen', label: 'Kitchen', mode: 'in', pos: [45.0, 22.0, 5.5], target: [30.0, 28.0, 4.6], fov: 66 },
+  { id: 'pantry-coffeebar', label: 'Pantry / Coffee Bar', mode: 'in', pos: [24.5, 26.0, 5.4], target: [29.5, 16.5, 4.0], fov: 68 },   // coffee bar (right), pantry pocket-door opening with the brick wall beyond
   { id: 'living-room', label: 'Living room', mode: 'in', pos: [55.0, 19.5, 5.5], target: [42.0, 11.5, 5.2], fov: 66 },
   { id: 'dining-room', label: 'Dining room', mode: 'in', pos: [49.0, 27.5, 5.5], target: [55.5, 38.5, 3.9], fov: 72 },
   { id: 'mudroom', label: 'Mudroom', mode: 'in', pos: [11.5, 29.0, 5.5], target: [7.5, 34.5, 4.8], fov: 70 },
