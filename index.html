@@ -2505,20 +2505,19 @@ function cofferEN() {                                                 // dining 
     if (i === 1) { platesUp(c, xb, q[1], 'y', q[3] - q[1], h, 0.38, 0.8); teacups(c, xf, q[1], 'y', q[3] - q[1], h); }
     if (i === 2) { platesUp(c, xb, q[1], 'y', q[3] - q[1], h, 0.3, 0.64, DC.white, DC.royal); CYL(c, xf + 0.2, ym, h, h + 0.5, 0.2, 0.26, DC.white, 12); RING(c, xf + 0.2, ym, h + 0.5, 0.26, 0.012, 'z', DC.gold); }
     if (i === 3) { CYL(c, xf + 0.3, q[1] + 0.4, h, h + 0.6, 0.12, 0.2, DC.white, 10); bowls(c, xf + 0.3, q[3] - 0.45, h, 2, DC.white, 0.34); } };
-  { // entry: panelled wall to the left as you come in; its bottom third pulls out as storage drawers
+  { // entry: continuous full-height flush panelled wall to the left as you come in; its bottom third is hidden push-to-open storage
     const CR = DC.cream, x0 = 58.3, xw = 59.6, y0 = 6.05, y1 = 16.85, n = 4, bw = (y1 - y0) / n, low = [x0, y0, xw, y1], face = [59.47, y0, xw, y1];
-    B(k, [x0 + 0.06, y0, xw, y1], 0, 0.3, DC.char);                                            // recessed toe kick
-    B(k, [x0 + 0.04, y0, xw, y1], 0.3, 2.62, CR);                                              // pull-out carcass, 1'-4" deep
-    for (let i = 0; i < n; i++) { const a0 = i * bw + 0.04, a1 = (i + 1) * bw - 0.04;
-      door(k, low, 'W', a0, a1, 0.34, 2.58, CR, 'none');
-      B(k, [x0 - 0.1, y0 + (a0 + a1) / 2 - 0.45, x0 - 0.04, y0 + (a0 + a1) / 2 + 0.45], 2.3, 2.36, DM.brass); }       // long brass pull on each drawer
-    UVB(k, [x0 - 0.05, y0, xw, y1], 2.62, 2.74, mc(DC.oak), 4);                                // oak cap: a ledge for keys and mail
-    B(k, [59.47, y0, xw, y1], 2.74, 7.85, CR);                                                 // panelled wall above
+    const GAP = '#6f685c';                                                                     // thin shadow-gap reveal around the concealed doors
+    B(k, face, 0, 7.85, CR);                                                                    // one flush panelled wall, floor to crown (no protruding base)
+    B(k, [59.45, y0, 59.6, y1], 0, 0.36, CR);                                                   // flush painted plinth / baseboard
+    for (let i = 0; i < n; i++) { const a0 = i * bw + 0.12, a1 = (i + 1) * bw - 0.12;          // same vertical bays as the panels above
+      B(k, [59.462, y0 + a0 - 0.018, 59.47, y0 + a1 + 0.018], 0.435, 2.598, GAP);              // hairline reveal around each push-latch door
+      door(k, face, 'W', a0, a1, 0.45, 2.58, CR, 'none'); }                                      // handleless push-to-open panel doors
     for (let i = 0; i < n; i++) { const a0 = i * bw + 0.12, a1 = (i + 1) * bw - 0.12;
       door(k, face, 'W', a0, a1, 3.0, 5.55, CR, 'none'); door(k, face, 'W', a0, a1, 5.75, 7.6, CR, 'none'); }
     UVB(k, [59.35, y0, xw, y1], 7.85, 8.0, mc(CR), 4);                                          // crown
     for (const y of [y0 + 1.1, y1 - 1.1]) { B(k, [59.38, y - 0.08, 59.47, y + 0.08], 6.3, 6.6, DM.brass); SPH(k, 59.3, y, 6.4, 0.12, DC.bone, 1, 8); }   // a pair of brass sconces
-    reg(k, 'fx', 'entry storage wall', [x0 - 0.1, y0, xw, y1], 2.75, true);
+    reg(k, 'fx', 'entry storage wall', [59.4, y0, xw, y1], 2.75, true);   // flush: footprint is the panel wall itself
   }
 
   // --- dining room: table centred on the back window (in line with the front door); wine fridge, long 15"-deep setback counter, 24"-deep bar sink by the window ---
