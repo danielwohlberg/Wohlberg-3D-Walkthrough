@@ -436,7 +436,8 @@ const M = {
   ceiling: std({ color: '#fbf9f5', side: THREE.DoubleSide, roughness: 1 }),
   curtain: std({ map: TX.curtain, roughness: 1, side: THREE.DoubleSide }),
   rod:     std({ color: '#2b2b2b', roughness: .5, metalness: .4 }),
-  garageDoor: std({ color: '#f2f0ea', roughness: .7 }),
+  garageDoor: std({ color: '#ffffff', roughness: .5, emissive: '#ffffff', emissiveIntensity: .18 }),                                        // crisp bright white garage doors (was #f2f0ea)
+  garageRail: std({ color: '#e3e0d8', roughness: .6 }),                                        // slightly deeper rail tone so the section lines read crisply on the white doors
   brick:   std({ color: '#a8604a', roughness: 1 }),
   shade:   std({ color: '#efe6d6', roughness: .9, emissive: '#ffb25e', emissiveIntensity: 0 }),
   glowFloor: new THREE.MeshBasicMaterial({ map: TX.glow, transparent: true, opacity: .38, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -616,7 +617,7 @@ function wall(gid, x1, y1, x2, y2, o = {}) {
         addGeo(group, lbox(u0, u0 + 0.15, 0.02, hd - 0.03, z0, z0 + w), M.frame);
       } else if (p.kind === 'garage') {
         addGeo(group, lbox(p.a, p.b, 0, hd, -0.1, 0.1), M.garageDoor);
-        for (let v = hd / 4; v < hd - 0.1; v += hd / 4) addGeo(group, lbox(p.a, p.b, v - 0.03, v + 0.03, -0.13, 0.13), M.frame);
+        for (let v = hd / 4; v < hd - 0.1; v += hd / 4) addGeo(group, lbox(p.a, p.b, v - 0.03, v + 0.03, -0.13, 0.13), M.garageRail);
         for (let k = 0; k < 4; k++) { const u0 = p.a + 0.5 + k * (p.b - p.a - 1) / 4; addGeo(group, lbox(u0 + 0.2, u0 + (p.b - p.a - 1) / 4 - 0.2, hd * .74, hd * .92, -0.14, 0.14), M.glass, { cast: false, tag: 'glass' }); }
       }
     }
