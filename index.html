@@ -4626,21 +4626,85 @@ renderer.setAnimationLoop(() => { try {
   });
 
   // ---- 2. bluestone: pathway + extended back porch as one continuous surface ----
-  const OUT = [[PATH_W, MS], [EAST, MS], [EAST, P_S], [GAR, P_S], [GAR, PATH_S], [PATH_W, PATH_S]];
+  // ---- rounded outside (south) corners (Daniel, Dec 26: "in reality the wall is curved at those two spots") ----
+  // Not dimensioned on the floor-plan PDF (interior plans only). Outer fieldstone corner radius 1'-9":
+  // the SE curve must start south of the east stair's south cheek (cheek ends y 49.00, outer south edge 50.90 -> max 1'-10.8").
+  // The bluestone edge and the wall's inner face follow the concentric 0'-4.2" radius, so the 1'-4 3/4" border keeps its width.
+  const RO = 1.75, RI = RO - BORD, SEG = 24;
+  const WX = GAR - BORD, EX = EAST + BORD;             // outer faces 20.75 / 48.90
+  const CSW = [WX + RO, P_SB - RO], CSE = [EX - RO, P_SB - RO];   // corner arc centres
+  // arc points from angle a0 to a1 (plan angles, +y = south), inclusive
+  const arc = (c, r, a0, a1, n = SEG) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); } return o; };
+  const H = Math.PI / 2;
+  // inner perimeter (bluestone edge) from the west side at the pathway, round SW, along the south, round SE, up the east side to the stair opening
+  const innerPerim = (r) => [[GAR, PATH_S], [GAR, P_S - r], ...arc(CSW, r, Math.PI, H), ...arc(CSE, r, H, 0).slice(1), [EAST, STY1]];
+  const outerPerim = () => [[WX, PATH_S], [WX, P_SB - RO], ...arc(CSW, RO, Math.PI, H), ...arc(CSE, RO, H, 0).slice(1), [EX, STY1]];
+  const deckEdge = innerPerim(RI);
+  const OUT = [[PATH_W, MS], [EAST, MS], [EAST, STY1], ...deckEdge.slice().reverse(), [PATH_W, PATH_S]];
   // stone base (down to -3'-0", as under the front patio) only under the back porch itself; the 4'-0" pathway
   // sits at grade, so it gets no deep base / skirt on its sides (Daniel, Dec 25)
-  const PORCH = [[GAR, MS], [EAST, MS], [EAST, P_S], [GAR, P_S]];
+  // stone base follows the rounded bluestone edge, tucked 0.02' under the border band (no gaps, no poke-through at the curves)
+  const baseEdge = innerPerim(RI + 0.02);
+  const PORCH = [[GAR, MS], [EAST, MS], [EAST, STY1], ...baseEdge.slice().reverse()];
   slabM(PORCH, TOP - 0.3, BOT, M.fieldstone);
   slabM(OUT, TOP, TOP - 0.3, M.bluestone);
 
   // ---- 3. fieldstone border (raised 4 1/4") on the exposed outer edges ----
-  const border = [
-    R(GAR - BORD, PATH_S, GAR, P_SB),                  // west edge of the porch, south of the pathway
-    R(GAR - BORD, P_S, EAST + BORD, P_SB),             // south edge of the porch
-    R(EAST, 43.50, EAST + BORD, STY0),                 // east edge, dining-room south wall -> stair opening
-    R(EAST, STY1, EAST + BORD, P_S),                   // east edge, stair opening -> south edge
-  ];
-  for (const b of border) slabM(b, BT, BOT, M.fieldstone);
+  slabM(R(EAST, 43.50, EAST + BORD, STY0), BT, BOT, M.fieldstone);   // east edge, dining-room south wall -> stair opening
+  // one continuous fieldstone band: west wall (south of the flat pathway) -> SW curve -> south wall -> SE curve -> east wall to the stair opening
+  // built as explicit faces so the curved inner/outer faces get arc-length x height UVs at the same world scale as the straight box faces
+  {
+    const IN = innerPerim(RI), OU = outerPerim();
+    const pos = [], uv = [];
+    const cum = (P) => { const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return d; };
+    const dI = cum(IN), dO = cum(OU);
+    const tri = (a, b, c) => { for (const v of [a, b, c]) { pos.push(...v.p); uv.push(...v.t); } };
+    const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+    const V = (x, y, z, u, v) => ({ p: [x, z, y], t: [u / 3, v / 3] });
+    // vertical faces: u = distance along the wall, v = height (matches boxM: horizontal coord / 3, height / 3)
+    const wallFace = (P, d, flip) => { for (let i = 0; i < P.length - 1; i++) {
+      const a = V(P[i][0], P[i][1], BOT, d[i], BOT), b = V(P[i + 1][0], P[i + 1][1], BOT, d[i + 1], BOT);
+      const c = V(P[i + 1][0], P[i + 1][1], BT, d[i + 1], BT), e = V(P[i][0], P[i][1], BT, d[i], BT);
+      if (flip) quad(a, e, c, b); else quad(a, b, c, e); } };
+    wallFace(OU, dO, false);          // outer face (faces the yard)
+    wallFace(IN, dI, true);           // inner face (faces the bluestone)
+    // top (coping) : world-plan UVs like the slab tops
+    const T = (p) => ({ p: [p[0], BT, p[1]], t: [p[0] / 3, p[1] / 3] });
+    const Bo = (p) => ({ p: [p[0], BOT, p[1]], t: [p[0] / 3, p[1] / 3] });
+    for (let i = 0; i < IN.length - 1; i++) {
+      quad(T(IN[i]), T(OU[i]), T(OU[i + 1]), T(IN[i + 1]));
+      quad(Bo(IN[i]), Bo(IN[i + 1]), Bo(OU[i + 1]), Bo(OU[i]));
+    }
+    // end caps: west end facing the pathway (y = PATH_S) and east end at the stair opening (y = STY1)
+    const cap = (pi, po, flip) => {
+      const a = V(pi[0], pi[1], BOT, pi[0], BOT), b = V(po[0], po[1], BOT, po[0], BOT), c = V(po[0], po[1], BT, po[0], BT), d = V(pi[0], pi[1], BT, pi[0], BT);
+      if (flip) quad(a, d, c, b); else quad(a, b, c, d); };
+    cap(IN[0], OU[0], false);
+    cap(IN[IN.length - 1], OU[OU.length - 1], true);
+    // smooth shading on the curved faces: horizontal normal perpendicular to the local wall direction (flat caps/top/bottom keep theirs)
+    const nrm = [];
+    for (let i = 0; i < pos.length; i += 9) {
+      const ax = pos[i], ay = pos[i + 1], az = pos[i + 2], bx = pos[i + 3], by = pos[i + 4], bz = pos[i + 5], cx = pos[i + 6], cy = pos[i + 7], cz = pos[i + 8];
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+      for (let k = 0; k < 3; k++) {
+        const vyk = pos[i + 3 * k + 1];
+        if (Math.abs(ny) < 0.5 && true) {   // vertical face vertex strictly between bottom and top -> shared edge on a curve
+          const X = pos[i + 3 * k], Z = pos[i + 3 * k + 2];
+          let best = null;
+          for (const [c, r] of [[CSW, null], [CSE, null]]) { const dx = X - c[0], dz = Z - c[1], d = Math.hypot(dx, dz);
+            if (Math.abs(d - RO) < 1e-4 || Math.abs(d - RI) < 1e-4) { const s = Math.abs(d - RO) < 1e-4 ? 1 : -1; best = [s * dx / d, 0, s * dz / d]; } }
+          if (best && best[0] * nx + best[2] * nz > 0) { nrm.push(...best); continue; }
+        }
+        nrm.push(nx, ny, nz);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    mk(g, M.fieldstone);
+  }
 
   // ---- 4. east-going stairs: 6 treads @ 12", 7 risers @ 7" ----
   for (let k = 1; k <= NT; k++) {
