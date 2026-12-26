@@ -1102,7 +1102,7 @@ function cathC(x, y) {
   wall('BN', bx0, 23.25, bx0, 0.25, { base: z, t, ext: true, profile: gable, op: [[8.3, 11.7, 2, 6.5], [11.8, 15.3, 2, 6.5]] });
   wall('BN', 22.05, 0.25, 22.05, 23.25, { base: z, t, ext: true, profile: gable });
   const rd0 = RD.c - RD.hw, rd1 = RD.c + RD.hw;
-  wall('BN', bx0, 23.25, 22.05, 23.25, { base: z, t, h: 5, profile: [[bx0, 5], [rd0, 5], [rd0, 7.5], [rd1, 7.5], [rd1, 5], [22.05, 5]], op: [[3.9, 6.5, 0, 6.67]] });
+  wall('BN', bx0, 23.25, 22.05, 23.25, { base: z, t, h: 5, profile: [[bx0, 4.85], [rd0, 4.85], [rd0, 7.5], [rd1, 7.5], [rd1, 4.85], [22.05, 4.85]], op: [[3.9, 6.5, 0, 6.67]] });   // knee-wall tops tucked 0.15' under the roof; dormer step kept at 7.5
   room('BN', 'Bonus room', rect(X0 + 0.5, 0.5, 21.8, 23.0), 'living', { at: [9.5, 12], noCeil: true, ceil: 8 });
   labelSprites.pop().removeFromParent();
   { const s = makeLabel(["Bonus room (+3')", '≈ 550 SF floor (was ≈ 483) · 51 m²', `≈ 24'-4" × 22'-7" int. · 5' knee walls`], 1); s.position.set(9.5, z + 3.4, 12); groups.BN.add(s); labelSprites.push(s); }
@@ -1121,7 +1121,7 @@ function cathC(x, y) {
   ceilPoly('BN', [[dS0, FS, ySd], [dS1, FS, ySd], [dS1, FS, yS], [dS0, FS, yS]]);         // rear dormer over the stair entry
   for (const x of [dS0, dS1]) ceilPoly('BN', [[x, K, yS], [x, FS, yS], [x, FS, ySd]]);
   room('BN', 'Stair landing', rect(3.5, 23.5, 8.3, 26.95), 'hall', { noLabel: true, ceil: 7.5 });
-  wall('BN', 3.5, 23.5, 3.5, 26.95, { base: z, h: 7.67, t: 0.4 });
+  wall('BN', 3.5, 23.5, 3.5, 26.95, { base: z, h: 7.67 - 0.40, t: 0.4 });   // tucked 0.40' under the dormer roof
   // rear dormer face: sits on the mudroom shed roof, two windows, small gable
   const fz = MUD_SHED(RD.face);
   wall('BN', rd0, RD.face, rd1, RD.face, { base: fz, t: 0.35, ext: true, profile: [[rd0, RD.top - fz], [RD.c, RD.ridge - 0.3 - fz], [rd1, RD.top - fz]],
@@ -4759,6 +4759,33 @@ renderer.setAnimationLoop(() => { try {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, M.wallExt); m.castShadow = false; m.receiveShadow = true; m.name = 'kitchenGableSouthSkin'; RG.add(m);
+  }
+})();
+
+
+(function mudroomWestCheekSkin() {
+  const x = 3.5 - 0.25 - 0.01, P = 3.25 / 12;
+  const shed = y => GR.eave - (y - 23.25) * P;
+  const pts = [[x, 7.98, 23.25], [x, 7.98, 36.15], [x, shed(36.15) - 0.05, 36.15], [x, GR.eave - 0.05, 23.25]];
+  // reverse winding of the original cheek so the front face looks west; also add the east-facing copy so nothing is lost from inside
+  for (const t of [[pts[0], pts[1], pts[2]], [pts[0], pts[2], pts[3]], [pts[0], pts[2], pts[1]], [pts[0], pts[3], pts[2]]]) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, M.wallExt); m.castShadow = false; m.receiveShadow = true; m.name = 'mudroomWestCheekSkin'; RG.add(m);
+  }
+})();
+
+
+(function dormerWestCheekSkin() {
+  const x = 3.5 - 0.2 - 0.02;
+  const eaveX = RD.c - RD.hw - 0.8, eaveH = RD.ridge - (RD.hw + 0.8) * 0.5;
+  const roofH = eaveH + (x - eaveX) * 0.5 - 0.06;
+  const cap = h => Math.min(h, roofH);
+  const pts = [[x, MUD_SHED(RD.face), RD.face], [x, cap(RD.top), RD.face], [x, cap(RD.top), GR_yAt(RD.top)], [x, GR.eave, 23.25]];
+  for (const t of [[pts[0], pts[1], pts[2]], [pts[0], pts[2], pts[3]], [pts[0], pts[2], pts[1]], [pts[0], pts[3], pts[2]]]) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, M.wallExt); m.castShadow = false; m.receiveShadow = true; m.name = 'dormerWestCheekSkin'; RG.add(m);
   }
 })();
 
