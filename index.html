@@ -221,7 +221,7 @@
     <li>Where no sill or head height was printed: sill 2'-6" (3'-6" over counters), head 7'-0" (main), 6'-8" elsewhere.</li>
     <li>Red dashed line = the original garage wall position.</li>
     <li>Look: "Designed" and "Simple" share the same walls, doors, windows and room sizes; only the furnishings and finishes change. Exposed beams show from inside (Walk, Tour, room views).</li>
-      <li>Girls' Hall Bath: Option 2 (selected) is layered on top of this plan; the Original toggle shows the hall bath exactly as drawn here (both looks). Only the 1'-9½" × 3'-5" black-framed south window (sill 3'-5" AFF) remains — no transom.</li>
+      <li>Girls' Hall Bath: Option 2 (selected) is layered on top of this plan; the Original toggle shows the hall bath exactly as drawn here (both looks). Only the 1'-9½" × 3'-5" white-framed south window (sill 3'-5" AFF) remains — no transom.</li>
   </ul></details>
   <details><summary>Furniture clearance check</summary><div id="check" class="note" style="margin-top:6px"></div></details>
 </div>
@@ -586,7 +586,7 @@ function wall(gid, x1, y1, x2, y2, o = {}) {
       const fw = 0.14, fd = Math.min(t * 0.55, 0.3);
       if (isWin || p.kind === 'glass' || p.kind === 'entry') {        // white frame + glass
         const s0 = isWin ? p.s : 0;
-        const fm = p.kind === 'blackwin' ? M.frameBlack : isWin ? M.sash : M.frame;   // Girls' Hall Bath: black-framed window
+        const fm = isWin ? M.sash : M.frame;   // Girls' Hall Bath: black-framed window
         for (const g of [lbox(p.a, p.b, hd - fw, hd, -fd / 2, fd / 2), lbox(p.a, p.a + fw, s0, hd, -fd / 2, fd / 2), lbox(p.b - fw, p.b, s0, hd, -fd / 2, fd / 2)]) addGeo(group, g, fm);
         if (isWin) addGeo(group, lbox(p.a, p.b, p.s, p.s + fw, -fd / 2, fd / 2), fm);
         if (p.b - p.a > 4.2 && isWin && p.kind !== 'picture') addGeo(group, lbox((p.a + p.b) / 2 - 0.05, (p.a + p.b) / 2 + 0.05, s0, hd, -fd / 2, fd / 2), fm);
@@ -993,7 +993,7 @@ function cathC(x, y) {
 
   // ---- main block (ceiling ≈10'-6") ----
   const H = LV.EN.ceil, eo = { base: 0, h: H, t: 0.6, ext: true }, ei = { base: 0, h: H, t: 0.4 };
-  wall('EN', 22.15, 5.7, 59.9, 5.7, { ...eo, op: [[24.7, 28.1, 2.5, 7], [28.2, 31.6, 2.5, 7], [39.3, 42.75, 2.5, 7], [42.85, 46.3, 2.5, 7], [51.05, 56.65, 0, 6.92, 'entry']], skin: [[0, 51.05 - 22.15, 'brick'], [56.65 - 22.15, 59.9 - 22.15, 'brick']] });   // centred on the dining-room window; white brick from the garage to the front door
+  wall('EN', 22.15, 5.7, 59.9, 5.7, { ...eo, h: H - 0.22, op: [[24.7, 28.1, 2.5, 7], [28.2, 31.6, 2.5, 7], [39.3, 42.75, 2.5, 7], [42.85, 46.3, 2.5, 7], [51.05, 56.65, 0, 6.92, 'entry']], skin: [[0, 51.05 - 22.15, 'brick'], [56.65 - 22.15, 59.9 - 22.15, 'brick']] });   // centred on the dining-room window; white brick from the garage to the front door
   wall('EN', 22.15, 5.6, 22.15, 36.15, { base: -2, h: H + 2, t: 0.6, ext: true, op: [[24.4, 27.9, 2, 8.83, 'opening']], noGlass: true });
   wall('EN', 22.15, 36.15, 47.5, 36.15, { ...eo, op: [[24.3, 26.6, 3.5, 6.83], [27.1, 30.2, 3.5, 6.83], [30.3, 33.3, 3.5, 6.83], [33.4, 36.4, 3.5, 6.83], [38.9, 44.8, 0, 6.83, 'glass']] });
   wall('EN', 47.5, 36.15, 47.5, 43.2, eo);
@@ -1046,8 +1046,8 @@ function cathC(x, y) {
 {
   const z = LV.SF.z, h = LV.SF.ceil, o = { base: z, h, t: 0.5, ext: true }, i = { base: z, h, t: 0.4 };
   wall('SF', 60.15, 3.65, 93.85, 3.65, { ...o, profile: [[60.15, 8], [77.0, 13.3], [93.85, 8]], op: [[64.7, 68.15, 2, 6.83], [68.3, 71.8, 2, 6.83], [81.0, 84.4, 2, 6.83], [84.5, 87.9, 2, 6.83]] });
-  wall('SF', 93.85, 3.65, 93.85, 36.1, { ...o, profile: [[3.65, 8], [18.5, 13.9], [36.1, 8]], op: [[12.8, 15.7, 2.5, 6.875], [24.0, 26.4, 2.67, 6.42], [26.5, 28.9, 2.67, 6.42]] });
-  wall('SF', 93.85, 36.1, 60.15, 36.1, { ...o, op: [[77.0, 79.0, 3.0, 6.29], [71.3, 75.3, 1.5, 7.5, 'picture'], [64.3, 66.1, 3.42, 6.83, 'blackwin']] });   // master bath: one clean 4' × 6' window · Girls' Hall Bath: ONE tall black-framed window 1'-9.5in x 3'-5in, sill 3'-5in AFF (no transom)
+  wall('SF', 93.85, 3.65, 93.85, 36.1, { ...o, profile: [[3.65, 8 - 0.15], [18.5, 13.9 - 0.15], [36.1, 8 - 0.15]], op: [[12.8, 15.7, 2.5, 6.875], [24.0, 26.4, 2.67, 6.42], [26.5, 28.9, 2.67, 6.42]] });
+  wall('SF', 93.85, 36.1, 60.15, 36.1, { ...o, h: h - 0.18, op: [[77.0, 79.0, 3.0, 6.29], [71.3, 75.3, 1.5, 7.5, 'picture'], [64.3, 66.1, 3.42, 6.83]] });   // master bath: one clean 4' × 6' window · Girls' Hall Bath: ONE tall white-framed window 1'-9.5in x 3'-5in, sill 3'-5in AFF (no transom)
   wall('SF', 60.15, 36.1, 60.15, 26.95, o);
   wall('SF', 60.15, 17.2, 60.15, 3.65, o);
   wall('SF', 63.5, 21.3, 63.5, 26.95, i);                       // stairwell edge: 6'-8" clear above the stair to the lower level
@@ -1097,7 +1097,7 @@ function cathC(x, y) {
   const gable = [[23.25, 5.05], [11.75, GR.ridge - 0.4 - z], [0.25, 5.05]];
   const fd0 = bc - FD.hw, fd1 = bc + FD.hw, fdT = FD.top - z;
   wall('BN', bx0, 0.25, 22.05, 0.25, { base: z, t, ext: true, h: 5,
-    profile: [[bx0, 5.05], [fd0, 5.05], [fd0, fdT], [bc, FD.ridge - 0.35 - z], [fd1, fdT], [fd1, 5.05], [22.05, 5.05]],   // 13' gable dormer (A-12)
+    profile: [[bx0, 5.05 - 0.22], [fd0, 5.05 - 0.22], [fd0, fdT], [bc, FD.ridge - 0.35 - z], [fd1, fdT], [fd1, 5.05 - 0.22], [22.05, 5.05 - 0.22]],   // 13' gable dormer (A-12); knee tops tucked 0.22' under the north eave
     op: [[bc - 3.45, bc - 0.05, 2, 6.3], [bc + 0.05, bc + 3.45, 2, 6.3]] });
   wall('BN', bx0, 23.25, bx0, 0.25, { base: z, t, ext: true, profile: gable, op: [[8.3, 11.7, 2, 6.5], [11.8, 15.3, 2, 6.5]] });
   wall('BN', 22.05, 0.25, 22.05, 23.25, { base: z, t, ext: true, profile: gable });
@@ -3143,7 +3143,7 @@ function buildGirlsBath() {
     lime: std({ map: limeTex, roughness: .62 }),
     runner: std({ map: runnerTex, roughness: 1 }),
     bamboo: std({ map: bambooTex, roughness: .9 }),
-    blackFrame: std({ color: '#1c1d1f', roughness: .45, metalness: .2 }),
+    blackFrame: std({ color: '#fbfaf7', roughness: .6 }),   // white rim to match every other window
     globe: std({ color: '#fff8ec', roughness: .35, emissive: '#ffd59a', emissiveIntensity: .55 }),
     bottleA: phys({ color: '#9a5a2a', roughness: .1, transparent: true, opacity: .85 }), bottleW: std({ color: '#f4f1ea', roughness: .4 }), bottleS: std({ color: '#93a48c', roughness: .4 }),
     towel: std({ color: '#f2eee6', roughness: 1 }), towelB: std({ color: '#c7d3dc', roughness: 1 }),
@@ -3177,7 +3177,7 @@ function buildGirlsBath() {
   for (const [a, b] of [[X1 - e - 0.12, X1 - e]]) bx(a, Y0, b, Y1, 7.75, 8, MB.trim);
   bx(X0, Y1 - e - 0.12, X1, Y1 - e, 7.75, 8, MB.trim); bx(SX1, Y0 + e, X1, Y0 + e + 0.12, 7.75, 8, MB.trim); bx(X0 + e, SY1, X0 + e + 0.12, Y1, 7.75, 8, MB.trim);
   bx(63.68, Y0 + e, 63.9, Y0 + e + 0.07, 0, 6.89, MB.trim); bx(66.4, Y0 + e, 66.58, Y0 + e + 0.07, 0, 6.89, MB.trim); bx(63.68, Y0 + e, 66.58, Y0 + e + 0.07, 6.67, 6.89, MB.trim);
-  // window: black frame, sill, woven bamboo Roman shade (only window on this wall)
+  // window: white frame, sill, woven bamboo Roman shade (only window on this wall)
   const wy = Y1 - e;
   bx(64.3, wy - 0.16, 66.1, wy, 3.42, 3.52, MB.blackFrame); bx(64.3, wy - 0.16, 66.1, wy, 6.73, 6.83, MB.blackFrame);
   bx(64.3, wy - 0.16, 64.4, wy, 3.42, 6.83, MB.blackFrame); bx(66.0, wy - 0.16, 66.1, wy, 3.42, 6.83, MB.blackFrame);
@@ -4682,6 +4682,19 @@ renderer.setAnimationLoop(() => { try {
   EXTRA.push({ pts: R(60.0, -7.0, 61.4, 5.4), z: FPB, name: 'Front porch', out: true });
   EXTRA.push({ pts: R(20.8, -4.0, 22.2, 5.4), z: FPB, name: 'Front porch', out: true });
 
+
+  // ---- 7. kitchen French-door landing + one step down onto the back porch ----
+  // Door opening x 38.9–44.8 on the rear wall (exterior face y = 36.45). Interior floor 0'-0"; porch bluestone -0'-6".
+  // Landing sits just below the threshold; one 12" tread splits the 6" drop into two 3" risers.
+  const LX0 = 38.55, LX1 = 45.15, LY0 = 36.45, LY1 = 39.45, SY1 = 40.45;
+  const LAND = -0.02, STEP = -0.26;
+  boxM(LX0, LY0, LX1, LY1, TOP - 0.02, LAND - 0.12, M.fieldstone);
+  boxM(LX0, LY0, LX1, LY1, LAND - 0.12, LAND, M.bluestone);
+  boxM(LX0, LY1, LX1, SY1, TOP - 0.02, STEP - 0.12, M.fieldstone);
+  boxM(LX0, LY1, LX1, SY1, STEP - 0.12, STEP, M.bluestone);
+  EXTRA.push({ pts: R(LX0, LY0, LX1, LY1), z: LAND, name: 'Kitchen door landing', out: true });
+  EXTRA.push({ pts: R(LX0, LY1, LX1, SY1), z: STEP, name: 'Kitchen door step', out: true });
+
   window.__BP = { sunk, G: G_, floorAt, blocked, EXTRA, STAIRS, W, tryMove, startWalk, scene, groups, camera, controls, ROOMS, setStyle };
 })();
 
@@ -4992,6 +5005,12 @@ renderer.setAnimationLoop(() => { try {
       }
     }
   }
+})();
+
+
+(function roof360Close() {
+  M.wallExt.side = THREE.DoubleSide; M.wallExt.needsUpdate = true;
+  M.roof.side = THREE.DoubleSide; M.roof.needsUpdate = true;
 })();
 
 </script>
