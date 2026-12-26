@@ -911,7 +911,7 @@ function room(gid, name, pts, type, opts = {}) {
 const GR = { ridge: 19.0, eave: 12.38, yr: 11.75 }; GR.slope = (GR.ridge - GR.eave) / 11.5;
 const GR_yAt = h => GR.yr + (GR.ridge - h) / GR.slope;                      // y on the rear (south) slope at height h
 // the mudroom gets one 4:12 slope off the back of the garage roof, with a 6:12 gable dormer for stair headroom
-const MUD_SHED = y => GR.eave - (y - 23.25) / 3;
+const MUD_SHED = y => GR.eave - (y - 23.25) * 3.25 / 12;   // 3.25:12 mudroom shed (elevations)
 const RD = { c: 7.9, hw: 4.4, top: 15.0, face: 27.1 }, ST_TOP = 8.3; RD.ridge = RD.top + RD.hw * 0.5;
 const FD = { hw: 6.6, top: 13.79, ridge: 18.6 };                             // front (north) bonus-room dormer, 8.75:12
 // main block roof per A-11 / A-12: 8' eaves front and back, E–W ridge ≈14'-0" at y 18.5; rear kitchen gable 6:12, peak ≈12'-5".
@@ -1019,7 +1019,7 @@ function cathC(x, y) {
   const gz0 = MAIN_EAVE, ridgeH = MAIN_RH - gz0;
   wall('EN', 22.15, 5.6, 22.15, 36.15, { base: gz0, t: 0.6, ext: true, profile: [[5.6, 0.02], [MAIN_RIDGE, ridgeH], [36.15, 0.02]] });
   wall('EN', 59.95, 5.7, 59.95, 36.15, { base: gz0, t: 0.6, ext: true, profile: [[5.7, 0.02], [MAIN_RIDGE, ridgeH], [36.15, 0.02]] });
-  wall('EN', 22.15, 36.15, 38.25, 36.15, { base: gz0, t: 0.6, ext: true, profile: [[22.15, 0.02], [KG.xr, KG.rh - gz0], [38.25, 0.02]] });
+  wall('EN', 22.15, 36.15, 38.25, 36.15, { base: gz0, t: 0.6, ext: true, profile: [[22.15, 0.02 - 0.35], [KG.xr, KG.rh - gz0 - 0.35], [38.25, 0.02 - 0.35]] });   // tucked 0.35' under the roof surface
   wall('EN', 47.4, 25.35, 60.0, 25.35, { base: gz0, t: 0.3, h: cathC(50, 25.35) - gz0 });
   wall('EN', 47.4, 25.35, 47.4, 35.95, { base: gz0, t: 0.3, profile: [[25.35, cathC(47.4, 25.35) - gz0], [35.95, cathC(47.4, 35.95) - gz0]] });
   { // the sloped (cathedral) ceiling itself: one mesh over kitchen, pantry and living room, the dining room excluded
@@ -4585,6 +4585,388 @@ renderer.setAnimationLoop(() => { try {
   }
 } catch (err) { if (!_loopErr) { _loopErr = true; console.error(err); window.__showErr(err.message); } }
 });
+// ---------------------------------------------------------------------------
+// BACK PORCH EXTENSION (approved v4 plan, Daniel Dec 25): extended bluestone back
+// porch like the front patio, 1'-4 3/4" fieldstone border, east-going stairs on the
+// east edge south of the dining room (1'-0" clear each side), and a 4'-0" bluestone
+// pathway running flush across the mudroom porch's south edge into the back porch.
+// Shared architecture: lives in groups.EN, so it shows in both Designed and Simple.
+// Also makes the front porch, back porch, pathway and stairs walkable in Walk mode.
+// ---------------------------------------------------------------------------
+(function buildBackPorch() {
+  const TOP = -0.5, BT = -0.15, BOT = -3.0;          // bluestone top (6" below main floor), border top (+4 1/4"), base bottom (same as front patio)
+  const GRADE = -4 - 7 / 12;                          // rear yard grade -4'-7"
+  const KS = 36.45, MS = 36.40, GAR = 22.15, EAST = 47.50, BORD = 1.4;
+  const P_S = 49.50, P_SB = P_S + BORD;               // 50.90
+  const PATH_W = -2.10, PATH_S = MS + 4.0;            // 40.40
+  const STY0 = 44.50, STY1 = 48.50;                   // 4'-0" stair, 1'-0" clear to dining wall (43.50) and to bluestone edge (49.50)
+  const STX0 = EAST + BORD, STX1 = STX0 + 6.0;        // 48.90 -> 54.90
+  const NT = 6, RISE = (TOP - GRADE) / 7;
+  const G_ = new THREE.Group(); G_.name = 'backPorch'; groups.EN.add(G_);
+  const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; G_.add(m); return m; };
+  const slabM = (pts, top, bot, mat) => { const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: top - bot, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, top, 0);
+    const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 3, p.getZ(i) / 3);   // world-scale stone texture
+    return mk(g, mat); };
+  const boxM = (x1, y1, x2, y2, z0, z1, mat) => { const g = new THREE.BoxGeometry(x2 - x1, z1 - z0, y2 - y1); g.translate((x1 + x2) / 2, (z0 + z1) / 2, (y1 + y2) / 2); const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, X / 3, Z / 3); else if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, Z / 3, Y / 3); else uv.setXY(i, X / 3, Y / 3); } return mk(g, mat); };
+  const R = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+
+  // ---- 1. retire the old rear stone landing (top -0'-3") and its 3 east-going steps ----
+  // They are merged into the level meshes, so their vertices are sunk 1.5' : the landing ends up
+  // hidden inside the new slab and the steps below the new porch surface. Nothing is left visible.
+  let sunk = 0;
+  groups.EN.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const p = o.geometry.attributes.position; let hit = false;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getZ(i), z = p.getY(i);
+      if (x >= 38.55 && x <= 47.55 && y >= 36.40 && y <= 38.70 && z <= -0.2 && z >= -3.05) { p.setY(i, z - 1.5); hit = true; sunk++; }
+    }
+    if (hit) { p.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); }
+  });
+
+  // ---- 2. bluestone: pathway + extended back porch as one continuous surface ----
+  const OUT = [[PATH_W, MS], [EAST, MS], [EAST, P_S], [GAR, P_S], [GAR, PATH_S], [PATH_W, PATH_S]];
+  // stone base (down to -3'-0", as under the front patio) only under the back porch itself; the 4'-0" pathway
+  // sits at grade, so it gets no deep base / skirt on its sides (Daniel, Dec 25)
+  const PORCH = [[GAR, MS], [EAST, MS], [EAST, P_S], [GAR, P_S]];
+  slabM(PORCH, TOP - 0.3, BOT, M.fieldstone);
+  slabM(OUT, TOP, TOP - 0.3, M.bluestone);
+
+  // ---- 3. fieldstone border (raised 4 1/4") on the exposed outer edges ----
+  const border = [
+    R(GAR - BORD, PATH_S, GAR, P_SB),                  // west edge of the porch, south of the pathway
+    R(GAR - BORD, P_S, EAST + BORD, P_SB),             // south edge of the porch
+    R(EAST, 43.50, EAST + BORD, STY0),                 // east edge, dining-room south wall -> stair opening
+    R(EAST, STY1, EAST + BORD, P_S),                   // east edge, stair opening -> south edge
+  ];
+  for (const b of border) slabM(b, BT, BOT, M.fieldstone);
+
+  // ---- 4. east-going stairs: 6 treads @ 12", 7 risers @ 7" ----
+  for (let k = 1; k <= NT; k++) {
+    const xa = STX0 + (k - 1), xb = STX0 + k, top = TOP - k * RISE;
+    boxM(xa, STY0, xb, STY1, GRADE - 0.3, top - 0.12, M.fieldstone);   // stone riser / body down into the grade
+    boxM(xa, STY0, xb, STY1, top - 0.12, top, M.bluestone);            // bluestone tread
+  }
+  // cheek walls each side: one solid stone cheek stepping down with the treads, 6" thick, top 6" above each tread,
+  // sitting inside the 1'-0" clear strips; world-scaled stone texture
+  const cheek = (y1, y2) => {
+    const P = [[STX0, GRADE - 0.3]];
+    for (let k = 1; k <= NT; k++) { const xa = STX0 + (k - 1), xb = STX0 + k, top = TOP - k * RISE + 0.5; P.push([xa, top], [xb, top]); }
+    P.push([STX1, GRADE - 0.3]);
+    const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: y2 - y1, bevelEnabled: false }); g.translate(0, 0, y1);   // shape (x, z) -> world (x, height, y)
+    const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) / 3, p.getY(i) / 3);
+    mk(g, M.fieldstone);
+  };
+  cheek(STY0 - 0.5, STY0); cheek(STY1, STY1 + 0.5);
+
+  // ---- 5. outdoor counter at the kitchen windows: extend it down onto the new porch (was bottom -0'-3.6") ----
+  groups.EN.traverse(o => {
+    if (!o.isMesh || !o.geometry || o.geometry.type !== 'BoxGeometry') return;
+    const q = o.geometry.parameters; if (!q || Math.abs(q.width - 12.5) > 1e-6 || Math.abs(q.height - 3.5) > 1e-6 || Math.abs(q.depth - 1.0) > 1e-6) return;
+    const top = o.position.y + 1.75, h = top - (TOP - 0.02);
+    o.geometry = new THREE.BoxGeometry(12.5, h, 1.0); o.position.y = top - h / 2;
+  });
+
+  // ---- 6. Walk mode: walkable surfaces ----
+  for (let i = EXTRA.length - 1; i >= 0; i--) if (/^Rear (stone landing|steps)$/.test(EXTRA[i].name)) EXTRA.splice(i, 1);
+  EXTRA.push({ pts: OUT, z: TOP, name: 'Back porch', out: true });
+  EXTRA.push({ pts: R(EAST, STY0, STX0, STY1), z: TOP, name: 'Back porch', out: true });          // through the border opening
+  EXTRA.push({ pts: R(STX1, STY0, STX1 + 1.5, STY1), z: GRADE, name: 'Back yard', out: true });   // foot of the stairs
+  STAIRS.push({ lv: 'EN', x1: STX0, y1: STY0, x2: STX1, y2: STY1, z0: GRADE, z1: TOP, dir: 'W' });   // up = west
+  // front porch: the raised fieldstone border (4 1/4" up) is a step the walker can stand on, so the
+  // border never becomes an invisible stop at the porch edge
+  const FPB = -0.5 + 0.35;
+  EXTRA.push({ pts: R(20.8, -8.4, 61.4, -7.0), z: FPB, name: 'Front porch', out: true });
+  EXTRA.push({ pts: R(60.0, -7.0, 61.4, 5.4), z: FPB, name: 'Front porch', out: true });
+  EXTRA.push({ pts: R(20.8, -4.0, 22.2, 5.4), z: FPB, name: 'Front porch', out: true });
+
+  window.__BP = { sunk, G: G_, floorAt, blocked, EXTRA, STAIRS, W, tryMove, startWalk, scene, groups, camera, controls, ROOMS, setStyle };
+})();
+
+// ---------------------------------------------------------------------------
+// FRONT PORCH WALKWAY TO DRIVEWAY (approved v2 plan, Daniel Dec 25 2026)
+// Sits in the existing 4'-0" instep (y = -4..0) where the front porch's west
+// fieldstone border stops, along the garage front wall.
+//  · Steps down from the front porch west edge (x = 22.30, top -0'-6"):
+//    2 treads @ 1'-0" over x = 20.30..22.30, 3 risers @ 6.2", 4'-0" wide.
+//  · Half-thickness bluestone walkway x = -3.00..20.30 (23'-3 5/8" long),
+//    top -2'-0 5/8" (-2.05) flush with the driveway, 1'-3" thick (-3.30..-2.05).
+// Shared architecture (groups.EN), so it shows in both the Designed and Simple looks.
+// Runs at the end of the script (after flushBuckets), so it builds its own meshes.
+// ---------------------------------------------------------------------------
+(function buildFrontWalkway() {
+  const FW = {
+    porchX: 22.30, stepW: 20.30, driveX: -3.00, y0: -4.00, y1: 0.00,
+    porchTop: -0.50, walkTop: -2.05, bottom: -3.30, zones: []
+  };
+  const E = 0.02;                                     // tuck 1/4" into neighbours so joints never show a gap or coplanar faces
+  const R = (FW.porchTop - FW.walkTop) / 3;           // 0.51667' = 6.2"
+  const t1 = FW.porchTop - R, t2 = FW.porchTop - 2 * R;
+  const yN = FW.y0 - E, yS = FW.y1 + E;               // north: into the west fieldstone border (south face y = -4); south: into the garage front wall (north face y = 0)
+  const G_ = new THREE.Group(); G_.name = 'frontWalkway'; groups.EN.add(G_);
+  const slabM = (x1, y1, x2, y2, top, bot) => {
+    const sh = new THREE.Shape([[x1, y1], [x2, y1], [x2, y2], [x1, y2]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: top - bot, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, top, 0);
+    const m = new THREE.Mesh(g, M.bluestone); m.castShadow = m.receiveShadow = true; G_.add(m); return m;
+  };
+  // walkway slab: east end tucked under the bottom step, west end exactly at the driveway edge
+  slabM(FW.driveX, yN, FW.stepW + E, yS, FW.walkTop, FW.bottom);
+  // lower tread (west), east end tucked into the upper step
+  slabM(FW.stepW, yN, FW.stepW + 1.0 + E, yS, t2, FW.bottom);
+  // upper tread (east), east end tucked into the front porch base / bluestone
+  slabM(FW.stepW + 1.0, yN, FW.porchX + E, yS, t1, FW.bottom);
+
+  // ---- Walk mode ----
+  FW.zones = [
+    { x1: FW.stepW + 1.0, x2: FW.porchX, y1: FW.y0, y2: FW.y1, z: t1, name: 'Front porch steps' },
+    { x1: FW.stepW, x2: FW.stepW + 1.0, y1: FW.y0, y2: FW.y1, z: t2, name: 'Front porch steps' },
+    { x1: FW.driveX, x2: FW.stepW, y1: FW.y0, y2: FW.y1, z: FW.walkTop, name: 'Front walkway' }
+  ];
+  const inZone = (x, y) => (x >= FW.driveX - 1e-6 && x <= FW.porchX + 1e-6 && y >= FW.y0 - 1e-6 && y <= FW.y1 + 1e-6)
+    ? FW.zones.find(z => x >= z.x1 - 1e-6 && x <= z.x2 + 1e-6) || null : null;
+  // The back-porch module lists a "Front porch" walk surface at the border height (-0.15) over
+  // x = 20.8..22.2, y = -4..5.4 — that rectangle is the open instep (the real west border stops at y = -4),
+  // so over the new steps it would hold the walker at -0.15, floating above the treads. Inside the
+  // instep footprint only, that phantom height is ignored; the back porch's own surfaces are untouched.
+  const PHANTOM = -0.5 + 0.35;
+  const _fwFloorAt0 = floorAt0;
+  floorAt0 = function (x, y, feet) {
+    let best = _fwFloorAt0(x, y, feet);
+    const z = inZone(x, y);
+    if (z) {
+      if (best !== null && Math.abs(best - PHANTOM) < 1e-6 && x >= 20.8 - 1e-6 && x <= 22.2 + 1e-6) best = null;
+      if (z.z <= feet + 1.8 && z.z >= feet - 1.8 && (best === null || z.z > best)) best = z.z;
+    }
+    return best;
+  };
+  const _fwPlaceName = placeName;
+  placeName = function (x, y, feet) {
+    const z = inZone(x, y); if (z && Math.abs(z.z - feet) < 0.6) return [z.name, 'Outside'];
+    return _fwPlaceName(x, y, feet);
+  };
+  FW.group = G_; FW.floorAt0 = floorAt0; FW.riser = R; FW.treads = [t1, t2];
+  window.__frontWalkway = FW;
+})();
+
+
+(function kitchenGableSouthSkin() {
+  const y = 36.15 + 0.3 + 0.01, pk = KG.rh - 0.04;
+  const tri = [[22.15, MAIN_EAVE, y], [KG.xr, pk, y], [38.25, MAIN_EAVE, y]];
+  // built after flushBuckets(), so make real meshes (poly() only queues into buckets and would never be drawn)
+  for (const t of [tri, [tri[0], tri[2], tri[1]]]) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(t.flat(), 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, M.wallExt); m.castShadow = false; m.receiveShadow = true; m.name = 'kitchenGableSouthSkin'; RG.add(m);
+  }
+})();
+
+// ---------------------------------------------------------------------------
+// MUDROOM ROOF FIX (Daniel's west + rear/south elevations, 10.05.2026 Wohlberg)
+//  · Mudroom shed roof pitch is 3.25:12 (changed in build.py: MUD_SHED), not 4:12.
+//  · Compact standing-seam mudroom porch roof over door E4, tucked below the shed:
+//    slopes down to the west at 3.25:12 from the mudroom west wall, and is cut
+//    where it meets the underside of the shed roof (so its upper edge follows the
+//    shed line, as drawn). Two paneled columns + entablature carry its west eave.
+//  · Retires the old small bracketed canopy over E4 (merged geometry, sunk away).
+// Shared architecture: columns/beam in groups.EN, porch roof in the roof group RG.
+// ---------------------------------------------------------------------------
+(function buildMudroomPorchRoof() {
+  const P = 3.25 / 12;
+  const XW = -2.1, XE = 3.5;                 // porch west edge, mudroom west wall face
+  const YN = 23.5, YS = 36.4;                // porch north / south edges
+  const FLOOR = -0.33;                      // porch floor (-0'-4")
+  const ZLOW = 7.75;                        // porch roof top at the west eave
+  const TH = 0.18;                          // roof thickness
+  const shed = y => GR.eave - (y - 23.25) * P;
+  const pr = x => ZLOW + (x - XW) * P;      // porch roof top
+  const xMeet = y => Math.min(XE, XW + (shed(y) - 0.10 - ZLOW) / P);   // where it dies into the shed underside
+  const G_ = new THREE.Group(); G_.name = 'mudroomPorch'; groups.EN.add(G_);
+  const R_ = new THREE.Group(); R_.name = 'mudroomPorchRoof'; RG.add(R_);
+  const mk = (grp, geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; grp.add(m); return m; };
+  const boxM = (grp, x1, y1, x2, y2, z0, z1, mat) => { const g = new THREE.BoxGeometry(x2 - x1, z1 - z0, y2 - y1); g.translate((x1 + x2) / 2, (z0 + z1) / 2, (y1 + y2) / 2); return mk(grp, g, mat); };
+  const polyM = (grp, pts, mat) => { const pos = []; for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) pos.push(p[0], p[1], p[2]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return mk(grp, g, mat); };
+  const metal = M.metalRoof, trim = M.trim;
+
+  // ---- 1. retire the old bracketed canopy over E4 (roof slab, fascia, two knee braces) ----
+  // triangle-based: sink a whole triangle only if all 3 of its corners are in the old canopy zone and
+  // at least one corner is out on the canopy (x < 3.0). Door casing / lantern / wall triangles never match.
+  let sunk = 0;
+  const inZone = (x, y, z) => x > -0.05 && x < 3.36 && y > 25.6 && y < 32.0 && z > 5.3 && z < 8.6;
+  groups.EN.traverse(o => {
+    if (!o.isMesh || o.parent !== groups.EN || o.geometry.index) return;
+    const hex = '#' + ([].concat(o.material)[0].color || { getHexString: () => '' }).getHexString();
+    if (hex !== '#55585d' && hex !== '#f7f5f0') return;          // old canopy slab (roof) + its fascia / brackets (trim)
+    const pos = o.geometry.attributes.position; let hit = false;
+    for (let i = 0; i < pos.count; i += 3) {
+      const v = [0, 1, 2].map(k => [pos.getX(i + k), pos.getZ(i + k), pos.getY(i + k)]);
+      if (v.every(p => inZone(p[0], p[1], p[2])) && v.some(p => p[0] < 3.0)) { for (let k = 0; k < 3; k++) pos.setY(i + k, pos.getY(i + k) - 40); sunk++; hit = true; }
+    }
+    if (hit) { pos.needsUpdate = true; o.geometry.computeBoundingSphere(); }
+  });
+  window.__mudCanopySunk = sunk;
+
+  // ---- 2. porch roof surface, clipped against the shed underside ----
+  // polygon in (x, y): west eave, then the meeting line sampled along y
+  const N = 26, top = [], bot = [];
+  top.push([XW, YN]); for (let i = 0; i <= N; i++) { const y = YN + (YS - YN) * i / N; top.push([xMeet(y), y]); } top.push([XW, YS]);
+  for (let i = 1; i < top.length - 1; i++) for (const p of [top[0], top[i], top[i + 1]]) { /* fan */ }
+  const surf = (off, mat) => { const pos = []; for (let i = 1; i < top.length - 1; i++) for (const p of [top[0], top[i], top[i + 1]]) pos.push(p[0], pr(p[0]) + off, p[1]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); mk(R_, g, mat); };
+  surf(0, metal); surf(-TH, metal);
+  // edges: west fascia + sloped side fascias + the meeting edge
+  const edge = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.02) return;
+    const g = new THREE.BoxGeometry(L, TH + 0.12, 0.08); const za = pr(a[0]), zb = pr(b[0]);
+    g.rotateZ(Math.atan2(zb - za, Math.hypot(dx, dy) * Math.sign(dx || 1))); g.rotateY(-Math.atan2(dy, dx));
+    g.translate((a[0] + b[0]) / 2, (za + zb) / 2 - TH / 2 - 0.02, (a[1] + b[1]) / 2); mk(R_, g, trim); };
+  edge([XW, YN], [XW, YS]);
+  edge([XW, YN], [xMeet(YN), YN]); edge([XW, YS], [xMeet(YS), YS]);
+  // standing seams running up the slope (west -> east), as drawn on the west elevation
+  for (let y = YN + 0.9; y < YS - 0.4; y += 1.35) { const xm = Math.min(xMeet(y - 0.02), xMeet(y + 0.02)) - 0.05; if (xm - XW < 0.3) continue;
+    const g = new THREE.BoxGeometry(xm - XW, 0.06, 0.05); g.rotateZ(Math.atan(P)); g.translate((XW + xm) / 2, pr((XW + xm) / 2) + 0.03, y); mk(R_, g, metal); }
+
+  // ---- 3. entablature / beam on the west eave, and two paneled columns ----
+  const BH = ZLOW - TH - 0.12;               // beam top, just under the roof
+  boxM(G_, XW - 0.12, YN, XW + 0.45, YS, BH - 0.62, BH, trim);                 // main beam
+  boxM(G_, XW - 0.18, YN - 0.04, XW + 0.50, YS + 0.04, BH - 0.12, BH, trim);   // crown band
+  boxM(G_, XW - 0.16, YN - 0.02, XW + 0.48, YS + 0.02, BH - 0.72, BH - 0.62, trim); // lower band
+  const colTop = BH - 0.72;
+  for (const yc of [24.9, 32.5]) {
+    const xc = XW + 0.18, w = 0.62;
+    boxM(G_, xc - w / 2 - 0.12, yc - w / 2 - 0.12, xc + w / 2 + 0.12, yc + w / 2 + 0.12, FLOOR, FLOOR + 0.28, trim);   // base
+    boxM(G_, xc - w / 2, yc - w / 2, xc + w / 2, yc + w / 2, FLOOR + 0.28, colTop - 0.22, trim);                       // shaft
+    boxM(G_, xc - w / 2 - 0.10, yc - w / 2 - 0.10, xc + w / 2 + 0.10, yc + w / 2 + 0.10, colTop - 0.22, colTop, trim); // capital
+    // recessed panels on the west and south/north faces
+    const pm = M.wallExt;
+    boxM(G_, xc - w / 2 - 0.015, yc - 0.17, xc - w / 2 + 0.01, yc + 0.17, FLOOR + 0.55, FLOOR + 2.6, pm);
+    boxM(G_, xc - w / 2 - 0.015, yc - 0.17, xc - w / 2 + 0.01, yc + 0.17, FLOOR + 3.0, colTop - 0.55, pm);
+  }
+})();
+
+// ---------------------------------------------------------------------------
+// GARAGE DOOR CARRIAGE-HOUSE DETAIL (Daniel's west elevation, 10.05.2026; noted Dec 25 2026)
+// Both 9'-0" x 7'-0" west-wall garage doors (openings y = 2.0..11.0 and 12.5..21.5,
+// slab -2'-0" .. +5'-0"), kept in Daniel's approved crisp pure-white #ffffff finish.
+//  · Outer stiles, top rail, bottom rail, center stile (left/right halves), mid-rail.
+//  · Top window section: two lites side by side, each 4 columns x 2 rows = 8 panes
+//    (16 panes per door), white muntins, dark reflective glass.
+//  · Lower section: 4 tall vertical recessed panels per door (2 per half), each with
+//    a bevel/shadow reveal so they read in sun and shade.
+// Detail is applied on both faces (driveway side and garage interior side).
+// Retires the old plain horizontal garageRail bars and the old 4 plain top panes.
+// Shared architecture (groups.EN), so it shows in both the Designed and Simple looks.
+// Runs at the end of the script (after flushBuckets), so it builds its own meshes.
+// ---------------------------------------------------------------------------
+(function buildGarageDoorDetail() {
+  const ZB = -2.0, H = 7.0, ZT = ZB + H;          // door bottom / top
+  const DOORS = [[2.0, 11.0], [12.5, 21.5]];      // y ranges of the two doors
+  const DOOR_W = -2.85, DOOR_E = -2.65;           // existing door slab faces (west = driveway)
+
+  // vertical layout measured from the door top, as drawn (door height 7'-0")
+  const TOP_RAIL = 0.34;                          // top rail
+  const WIN_TOP = 0.36, WIN_BOT = 2.08;           // window glass band
+  const MID_TOP = 2.10, MID_BOT = 2.44;           // mid-rail
+  const PAN_TOP = 2.52, PAN_BOT = 6.54;           // recessed panels
+  const BOT_RAIL = 0.46;                          // bottom rail
+  // horizontal layout measured from each door edge / centre line
+  const STILE = 0.38;                             // outer stiles
+  const WIN_INSET = 0.45;                         // window / panel field starts this far from the centre line
+  const CENTER_STILE = 0.40;                      // crisp centre vertical stile
+  const PANEL_GAP = 0.42;                         // gap between the two panels of a half
+
+  const white = M.garageDoor;                     // approved crisp pure white (#ffffff, rough .5, emissive .18)
+  const reveal = std({ color: '#bdb8ad', roughness: .7 });          // shadow-reveal tone: a touch deeper than garageRail so the recessed panels read in sun and shade
+  const glass = new THREE.MeshStandardMaterial({ color: '#2b3a46', roughness: .12, metalness: .55, emissive: '#16222c', emissiveIntensity: .35 });
+  const G_ = new THREE.Group(); G_.name = 'garageDoorDetail'; groups.EN.add(G_);
+  const boxM = (x1, y1, x2, y2, z0, z1, mat) => {
+    const g = new THREE.BoxGeometry(Math.abs(x2 - x1), z1 - z0, y2 - y1);
+    g.translate((x1 + x2) / 2, (z0 + z1) / 2, (y1 + y2) / 2);
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; G_.add(m); return m;
+  };
+
+  // ---- retire old plain details ----
+  let railsHidden = 0, panesSunk = 0;
+  groups.EN.traverse(o => {
+    if (!o.isMesh || o.parent !== groups.EN || !o.geometry?.attributes?.position) return;
+    const hex = o.material?.color?.getHexString?.();
+    const pos = o.geometry.attributes.position;
+    if (hex === 'e3e0d8' && o.material === M.garageRail) { o.visible = false; railsHidden++; return; }
+    if (hex !== 'd6ecf7') return;
+    let changed = false;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getZ(i), z = pos.getY(i);
+      if (x > -2.92 && x < -2.58 && y > 1.9 && y < 21.6 && z > 3.1 && z < 4.5) { pos.setY(i, z - 60); changed = true; panesSunk++; }
+    }
+    if (changed) { pos.needsUpdate = true; o.geometry.computeBoundingSphere(); }
+  });
+  window.__garageDetail = { railsHidden, panesSunk };
+
+  for (const [y0, y1] of DOORS) {
+    const yc = (y0 + y1) / 2;
+    for (const side of [-1, 1]) {                 // -1 = west / driveway face, +1 = east / interior face
+      const face = side < 0 ? DOOR_W : DOOR_E;
+      // x of a layer: d = distance outward from the old door face
+      const X = d => face + side * d;
+      const lay = (d0, d1, ya, yb, za, zb, mat) => boxM(X(d0), ya, X(d1), yb, za, zb, mat);
+      const zTop = f => ZT - f;                    // height f below the door top
+
+      // 1. base skin over the old slab (slightly embedded so no gap / coplanar face)
+      lay(-0.005, 0.025, y0, y1, ZB, ZT, white);
+
+      // 2. raised framing: outer stiles, top rail, bottom rail, centre stile, mid-rail
+      const F0 = 0.024, F1 = 0.050;
+      lay(F0, F1, y0, y0 + STILE, ZB, ZT, white);
+      lay(F0, F1, y1 - STILE, y1, ZB, ZT, white);
+      lay(F0, F1, y0, y1, zTop(TOP_RAIL), ZT, white);
+      lay(F0, F1, y0, y1, ZB, ZB + BOT_RAIL, white);
+      lay(F0, F1, yc - CENTER_STILE / 2, yc + CENTER_STILE / 2, ZB, ZT, white);
+      lay(F0, F1, y0, y1, zTop(MID_BOT), zTop(MID_TOP), white);
+
+      // 3. top windows: two lites, each 4 columns x 2 rows
+      const wz0 = zTop(WIN_BOT), wz1 = zTop(WIN_TOP);
+      for (const hs of [-1, 1]) {
+        const a = hs < 0 ? y0 + STILE : yc + WIN_INSET;          // lite start
+        const b = hs < 0 ? yc - WIN_INSET : y1 - STILE;          // lite end
+        // dark reflective glass, just proud of the skin
+        lay(0.025, 0.034, a, b, wz0, wz1, glass);
+        // lite frame (white) around the glass
+        const fr = 0.07, M0 = 0.033, M1 = 0.052;
+        lay(M0, M1, a - fr, a, wz0 - fr, wz1 + fr, white);
+        lay(M0, M1, b, b + fr, wz0 - fr, wz1 + fr, white);
+        lay(M0, M1, a, b, wz1, wz1 + fr, white);
+        lay(M0, M1, a, b, wz0 - fr, wz0, white);
+        // muntins: 3 vertical (4 columns) + 1 horizontal (2 rows)
+        const mw = 0.06;
+        for (let k = 1; k < 4; k++) { const yy = a + (b - a) * k / 4; lay(M0, M1, yy - mw / 2, yy + mw / 2, wz0, wz1, white); }
+        const zm = (wz0 + wz1) / 2; lay(M0, M1, a, b, zm - mw / 2, zm + mw / 2, white);
+      }
+
+      // 4. lower section: 4 tall vertical recessed panels (2 per half)
+      const pz0 = zTop(PAN_BOT), pz1 = zTop(PAN_TOP);
+      for (const hs of [-1, 1]) {
+        const a = hs < 0 ? y0 + STILE + 0.10 : yc + WIN_INSET + 0.10;
+        const b = hs < 0 ? yc - WIN_INSET - 0.10 : y1 - STILE - 0.10;
+        const pw = (b - a - PANEL_GAP) / 2;
+        for (let k = 0; k < 2; k++) {
+          const pa = a + k * (pw + PANEL_GAP), pb = pa + pw;
+          // shadow reveal ring (slightly larger, deeper tone) then the recessed panel face inside it
+          const r = 0.05;
+          lay(0.025, 0.030, pa - r, pb + r, pz0 - r, pz1 + r, reveal);
+          lay(0.029, 0.037, pa, pb, pz0, pz1, white);
+          // inner bevel line: thin deeper-tone inset border just inside the panel edge
+          const q = 0.07, bw = 0.022;
+          lay(0.0365, 0.040, pa + q, pb - q, pz0 + q, pz0 + q + bw, reveal);
+          lay(0.0365, 0.040, pa + q, pb - q, pz1 - q - bw, pz1 - q, reveal);
+          lay(0.0365, 0.040, pa + q, pa + q + bw, pz0 + q, pz1 - q, reveal);
+          lay(0.0365, 0.040, pb - q - bw, pb - q, pz0 + q, pz1 - q, reveal);
+        }
+      }
+    }
+  }
+})();
+
 </script>
 
 
